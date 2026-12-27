@@ -53,6 +53,32 @@ function escapeHtml(text) {
         .replace(/'/g, '&#039;');
 }
 
+function buildWhatsAppUrl(rawWa) {
+    const clean = String(rawWa || '').trim();
+    if (!clean) return '';
+    if (/^https?:\/\//i.test(clean)) return clean;
+    let digits = clean.replace(/\D+/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+    return `https://wa.me/${digits}`;
+}
+
+function buildInstagramUrl(rawIg) {
+    const clean = String(rawIg || '').trim();
+    if (!clean) return '';
+    if (/^https?:\/\//i.test(clean)) return clean;
+    const handle = clean.replace(/^@+/, '').trim();
+    return handle ? `https://www.instagram.com/${encodeURIComponent(handle)}/` : '';
+}
+
+function buildTikTokUrl(rawTt) {
+    const clean = String(rawTt || '').trim();
+    if (!clean) return '';
+    if (/^https?:\/\//i.test(clean)) return clean;
+    const handle = clean.replace(/^@+/, '').trim();
+    return handle ? `https://www.tiktok.com/@${encodeURIComponent(handle)}` : '';
+}
+
 function formatNamaStrukturHtml(rawText) {
     const clean = String(rawText || '').trim();
     if (!clean) return 'Belum Diatur';
@@ -232,8 +258,104 @@ function setSlotFoto(imgId, placeholderOrIconId, srcOrDriveId, isLogo = false) {
     if (altEl) altEl.classList.add('hidden');
 }
 
+function renderKontakOsis(data = {}) {
+    const kontakEl = document.getElementById('container-kontak-osis');
+    if (!kontakEl) return;
+
+    let k = {};
+    try {
+        k = typeof data.kontak_json === 'string'
+            ? JSON.parse(data.kontak_json)
+            : (data.kontak_json || {});
+    } catch (_) {
+        k = {};
+    }
+
+    const pengurus = k.pengurus || {};
+    const rows = [
+        {
+            nama: data.nama_pembina || pengurus.pembina?.nama || 'PEMBINA OSIS',
+            jabatan: 'PEMBINA',
+            wa: pengurus.pembina?.wa || '',
+            ig: pengurus.pembina?.ig || ''
+        },
+        {
+            nama: data.nama_ketua || pengurus.ketua?.nama || 'KETUA OSIS',
+            jabatan: 'KETUA OSIS',
+            wa: pengurus.ketua?.wa || '',
+            ig: pengurus.ketua?.ig || ''
+        },
+        {
+            nama: data.nama_wakil1 || pengurus.wakil1?.nama || 'WAKIL KETUA 1',
+            jabatan: 'WAKIL KETUA 1',
+            wa: pengurus.wakil1?.wa || '',
+            ig: pengurus.wakil1?.ig || ''
+        },
+        {
+            nama: data.nama_wakil2 || pengurus.wakil2?.nama || 'WAKIL KETUA 2',
+            jabatan: 'WAKIL KETUA 2',
+            wa: pengurus.wakil2?.wa || '',
+            ig: pengurus.wakil2?.ig || ''
+        }
+    ];
+
+    const resmiWa = buildWhatsAppUrl(k.wa);
+    const resmiIg = buildInstagramUrl(k.ig);
+    const resmiTt = buildTikTokUrl(k.tiktok);
+
+    const renderButtons = (waUrl, igUrl, ttUrl = '') => {
+        const btns = [];
+        if (waUrl) {
+            btns.push(`<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="kontak-icon-btn wa"><i class="fa-brands fa-whatsapp"></i></a>`);
+        }
+        if (ttUrl) {
+            btns.push(`<a href="${escapeHtml(ttUrl)}" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="kontak-icon-btn tt"><i class="fa-brands fa-tiktok"></i></a>`);
+        }
+        if (igUrl) {
+            btns.push(`<a href="${escapeHtml(igUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="kontak-icon-btn ig"><i class="fa-brands fa-instagram"></i></a>`);
+        }
+        if (!btns.length) {
+            return '<span class="text-[10px] font-semibold text-slate-400">Belum diatur</span>';
+        }
+        return `<div class="kontak-btn-group">${btns.join('')}</div>`;
+    };
+
+    const cardsHtml = rows.map((r) => {
+        const waUrl = buildWhatsAppUrl(r.wa) || resmiWa;
+        const igUrl = buildInstagramUrl(r.ig) || resmiIg;
+        return `
+            <div class="kontak-card-item">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-black text-slate-900 truncate">${escapeHtml(r.nama)}</p>
+                    <p class="text-[10px] font-extrabold text-blue-600 uppercase tracking-wide">${escapeHtml(r.jabatan)}</p>
+                </div>
+                ${renderButtons(waUrl, igUrl)}
+            </div>
+        `;
+    }).join('');
+
+    const resmiCardHtml = `
+        <div class="kontak-card-item">
+            <div class="min-w-0">
+                <p class="text-[11px] font-black text-slate-900 truncate">OSIS</p>
+                <p class="text-[10px] font-extrabold text-blue-600 uppercase tracking-wide">AKUN RESMI</p>
+            </div>
+            ${renderButtons(resmiWa, resmiIg, resmiTt)}
+        </div>
+    `;
+
+    kontakEl.className = 'space-y-2';
+    kontakEl.innerHTML = `
+        <p class="text-[11px] text-slate-500 font-semibold text-center mb-2">Hubungi pengurus atau kunjungi media sosial resmi kami</p>
+        ${cardsHtml}
+        ${resmiCardHtml}
+        ${k.email ? `<p class="text-[10px] text-slate-500 text-center pt-1"><i class="fa-solid fa-envelope text-blue-600 mr-1"></i>${escapeHtml(k.email)}</p>` : ''}
+    `;
+}
+
 function renderProfil(data) {
     applyBadgeHijauStruktur();
+    renderKontakOsis(data || {});
     if (!data) return;
 
     setSlotFoto('img-logo-sekolah', 'placeholder-logo-sekolah', data.logo_sekolah, true);
@@ -263,17 +385,6 @@ function renderProfil(data) {
     if (misiEl) {
         const misiHtml = formatNumberedHtml(data.misi, 'misi-item', 'misi-no', 'misi-teks');
         misiEl.innerHTML = misiHtml || 'Belum ada misi yang diatur.';
-    }
-
-    const kontakEl = document.getElementById('container-kontak-osis');
-    if (kontakEl && data.kontak_json) {
-        const k = typeof data.kontak_json === 'string' ? JSON.parse(data.kontak_json) : data.kontak_json;
-        kontakEl.className = 'text-xs text-slate-700 space-y-1';
-        kontakEl.innerHTML = `
-            ${k.ig ? `<p><i class="fa-brands fa-instagram text-pink-600 mr-1.5"></i>${escapeHtml(k.ig)}</p>` : ''}
-            ${k.wa ? `<p><i class="fa-brands fa-whatsapp text-emerald-600 mr-1.5"></i>${escapeHtml(k.wa)}</p>` : ''}
-            ${k.email ? `<p><i class="fa-solid fa-envelope text-blue-600 mr-1.5"></i>${escapeHtml(k.email)}</p>` : ''}
-        `;
     }
 }
 
