@@ -22,28 +22,25 @@ main {
     word-break: break-word;
 }
 
-/* Misi OSIS: rapat, nomor jelas & sejajar (mengalahkan space-y Tailwind) */
-#text-misi {
-    line-height: 1.22 !important;
+/* Misi OSIS: rapat maksimal, nomor jelas & sejajar */
+html body #page-beranda #text-misi,
+html body #text-misi {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    line-height: 1.15 !important;
 }
 
-#text-misi > *,
-#text-misi .misi-item {
+html body #text-misi > *,
+html body #text-misi .misi-item {
     display: flex !important;
     align-items: flex-start !important;
     gap: 6px !important;
-    margin-top: 0 !important;
-    margin-bottom: 4px !important;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    line-height: 1.22 !important;
-    font-size: 11.5px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.15 !important;
+    font-size: 11px !important;
     font-weight: 700 !important;
-}
-
-#text-misi > *:last-child,
-#text-misi .misi-item:last-child {
-    margin-bottom: 0 !important;
 }
 
 .list-bernomor-item {
@@ -56,7 +53,7 @@ main {
     font-weight: 700;
 }
 
-#text-misi .misi-no,
+html body #text-misi .misi-no,
 .list-bernomor-no {
     flex: 0 0 22px !important;
     text-align: right;
@@ -64,7 +61,7 @@ main {
     color: #4d7c0f;
 }
 
-#text-misi .misi-teks,
+html body #text-misi .misi-teks,
 .list-bernomor-teks {
     flex: 1 1 auto;
     min-width: 0;
@@ -81,6 +78,60 @@ main {
     border-radius: 12px;
     border: 1px solid #bfdbfe;
     cursor: zoom-in;
+}
+
+/* Kartu kontak OSIS ala referensi */
+.kontak-card-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid #dbeafe;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.kontak-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.kontak-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    border: 1px solid transparent;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.kontak-icon-btn:active {
+    transform: scale(0.95);
+}
+
+.kontak-icon-btn.wa {
+    background: #ecfdf5;
+    color: #16a34a;
+    border-color: #bbf7d0;
+}
+
+.kontak-icon-btn.ig {
+    background: #fdf2f8;
+    color: #db2777;
+    border-color: #fbcfe8;
+}
+
+.kontak-icon-btn.tt {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
 }
 
 #imgLightboxModal {
