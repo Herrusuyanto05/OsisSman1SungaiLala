@@ -1,6 +1,6 @@
 const PORTAL_CONFIG = {
-    supabaseUrl: 'https://YOUR-PROJECT.supabase.co',
-    supabaseAnonKey: 'YOUR-SUPABASE-ANON-KEY',
+    supabaseUrl: 'https://njsrrfafjqghzahydikl.supabase.co',
+    supabaseAnonKey: 'Sb_publishable_M6GhEf8BHR8N0ObgVpjvtw_Ln74PIAI',
     appsScriptUploadUrl: 'https://script.google.com/macros/s/YOUR-DEPLOYMENT-ID/exec',
     cacheKey: 'osis_sman1_sungailala_cache_v1'
 };
