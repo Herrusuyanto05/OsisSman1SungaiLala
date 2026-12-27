@@ -1,24 +1,9 @@
-:root {
-    --osis-biru: #1d4ed8;
-    --osis-biru-gelap: #1e3a8a;
-    --osis-biru-muda: #eff6ff;
-    --osis-biru-border: #93c5fd;
-    --osis-merah: #dc2626;
-    --osis-merah-gelap: #991b1b;
-    --osis-merah-muda: #fef2f2;
-    --osis-merah-border: #fca5a5;
-}
-
 body {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 55%, #fef2f2 100%);
-    color: #0f172a;
 }
 
 .bottom-nav {
     padding-bottom: env(safe-area-inset-bottom);
-    border-top: 2px solid var(--osis-biru-border);
-    box-shadow: 0 -6px 20px rgba(30, 58, 138, 0.12);
 }
 
 #imgLightboxModal {
@@ -26,7 +11,7 @@ body {
     position: fixed;
     inset: 0;
     z-index: 99999;
-    background-color: rgba(15, 23, 42, 0.94);
+    background-color: rgba(0, 0, 0, 0.92);
     align-items: center;
     justify-content: center;
     padding: 16px;
@@ -36,81 +21,38 @@ body {
     display: flex;
 }
 
-/* Override nuansa hijau/stabilo di Beranda, Tab, Panel Admin & Tombol Upload */
-#page-beranda .border-stabiloBorder,
-#page-pengurus .border-stabiloBorder,
-#page-info .border-stabiloBorder,
-#page-aspirasi .border-stabiloBorder,
-#page-akun .border-stabiloBorder {
-    border-color: var(--osis-biru-border) !important;
+/* Toast notifikasi ringan (pengganti alert bawaan tanpa meredupkan form) */
+#osisToastContainer {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99998;
+    width: min(92vw, 420px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
 }
 
-#page-beranda .bg-stabiloBg,
-#page-pengurus .bg-stabiloBg,
-#page-info .bg-stabiloBg,
-#page-aspirasi .bg-stabiloBg,
-#page-akun .bg-stabiloBg {
-    background-color: var(--osis-biru-muda) !important;
+.osis-toast {
+    pointer-events: auto;
+    background: #ffffff;
+    color: #0f172a;
+    border-left: 5px solid #65a30d;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
 }
 
-#page-beranda .text-stabiloBorder,
-#page-pengurus .text-stabiloBorder,
-#page-info .text-stabiloBorder,
-#page-aspirasi .text-stabiloBorder,
-#page-akun .text-stabiloBorder,
-#page-beranda .text-lime-600,
-footer .text-lime-700 {
-    color: var(--osis-merah) !important;
-}
-
-#page-beranda .bg-stabilo,
-#page-pengurus .bg-stabilo,
-#page-info .bg-stabilo,
-#page-aspirasi .bg-stabilo,
-#page-akun .bg-stabilo {
-    background-color: var(--osis-biru) !important;
-    color: #ffffff !important;
-}
-
-#page-beranda .text-blue-950,
-#page-pengurus .text-blue-950,
-#page-info .text-blue-950,
-#page-aspirasi .text-blue-950,
-#page-akun .text-blue-950 {
-    color: var(--osis-biru-gelap) !important;
-}
-
-/* Tombol Upload di form admin (termasuk yang dibuat dinamis oleh admin-panel.js) */
-button[onclick*="upload" i],
-button[id*="upload" i],
-label[for*="upload" i],
-.btn-upload-drive {
-    background-color: var(--osis-merah) !important;
-    border-color: var(--osis-merah-gelap) !important;
-    color: #ffffff !important;
-}
-
-button[onclick*="upload" i]:hover,
-button[id*="upload" i]:hover,
-label[for*="upload" i]:hover,
-.btn-upload-drive:hover {
-    background-color: var(--osis-merah-gelap) !important;
-}
-
-/* Kartu & tombol simpan di panel admin */
-#panel-admin-osis,
-#panel-admin-utama {
-    border-color: var(--osis-biru-border) !important;
-}
-
-#panel-admin-osis h4,
-#panel-admin-utama h4 {
-    color: var(--osis-biru-gelap) !important;
-}
-
-/* Navigasi bawah aktif: biru tegas dengan aksen merah */
-.bottom-nav .nav-btn.text-lime-600,
-.bottom-nav .nav-btn[aria-current="page"] {
-    color: var(--osis-biru) !important;
-    border-top: 2px solid var(--osis-merah);
+.osis-toast.error {
+    border-left-color: #dc2626;
+    background: #fef2f2;
+    color: #991b1b;
 }
