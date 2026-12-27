@@ -470,7 +470,7 @@
         });
     }
 
-    // 3. PENGUMUMAN & PROKER
+    // 3. PENGUMUMAN & PROKER (TAMBAH, EDIT, HAPUS)
     async function openPengumumanModal() {
         if (!isAdmin()) return notify('Khusus Admin.', true);
         const list = PortalState.cache.pengumuman || [];
@@ -501,7 +501,10 @@
                                 <p class="font-bold truncate">${escapeHtml(item.judul)}</p>
                                 <p class="text-[10px] text-slate-500">${escapeHtml(item.tanggal || '')}</p>
                             </div>
-                            <button type="button" data-del-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" data-edit-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
+                                <button type="button" data-del-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                            </div>
                         </div>
                     `).join('')}
                 </div>
@@ -522,8 +525,14 @@
                     <p class="font-black">Daftar Proker (${prokerList.length})</p>
                     ${prokerList.map(p => `
                         <div class="flex items-center justify-between p-2.5 rounded-xl border bg-white gap-2">
-                            <p class="font-bold truncate">${escapeHtml(p.judul)}</p>
-                            <button type="button" data-del-proker="${p.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                            <div class="min-w-0">
+                                <p class="font-bold truncate">${escapeHtml(p.judul)}</p>
+                                <p class="text-[10px] text-slate-500 truncate">${escapeHtml(p.bidang || 'Umum')} • ${escapeHtml(p.status || 'Rencana')}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" data-edit-proker="${p.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
+                                <button type="button" data-del-proker="${p.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                            </div>
                         </div>
                     `).join('')}
                 </div>
@@ -553,6 +562,55 @@
             } catch (err) {
                 notify(err.message, true);
             }
+        });
+
+        document.querySelectorAll('[data-edit-peng]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = list.find(x => String(x.id) === String(btn.dataset.editPeng));
+                if (!item) return;
+                openAdminModal('Edit Pengumuman', `
+                    <form id="formEditPengumuman" class="space-y-2.5">
+                        <input name="judul" required value="${escapeHtml(item.judul || '')}" placeholder="Judul pengumuman" class="w-full p-2 border rounded-lg bg-white font-bold">
+                        <input name="tanggal" type="date" value="${escapeHtml((item.tanggal || '').slice(0, 10))}" class="w-full p-2 border rounded-lg bg-white">
+                        <textarea name="isi" rows="4" required placeholder="Isi pengumuman" class="w-full p-2 border rounded-lg bg-white">${escapeHtml(item.isi || '')}</textarea>
+                        <div class="flex gap-1.5">
+                            <input name="foto_url" value="${escapeHtml(item.foto_url || '')}" placeholder="URL Foto (opsional)" class="flex-1 min-w-0 p-2 border rounded-lg bg-white">
+                            <button type="button" data-upload-target="foto_url" data-upload-folder="pengumuman" data-upload-mode="url"
+                                class="px-2.5 py-1.5 rounded-lg bg-stabilo text-blue-950 font-black shrink-0">
+                                <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Upload
+                            </button>
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" id="btnBatalEditPeng" class="flex-1 py-2 rounded-xl border font-bold bg-slate-50">Batal</button>
+                            <button type="submit" class="flex-1 py-2 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                `);
+                const editBody = document.getElementById('adminModalBody');
+                bindUploadButtons(editBody);
+                document.getElementById('btnBatalEditPeng').addEventListener('click', openPengumumanModal);
+                document.getElementById('formEditPengumuman').addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const fd = new FormData(ev.target);
+                    try {
+                        await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(item.id)}`, {
+                            method: 'PATCH',
+                            headers: { Prefer: 'return=representation' },
+                            body: JSON.stringify({
+                                judul: fd.get('judul')?.trim(),
+                                tanggal: fd.get('tanggal') || new Date().toISOString().slice(0, 10),
+                                isi: fd.get('isi')?.trim(),
+                                foto_url: fd.get('foto_url')?.trim() || ''
+                            })
+                        });
+                        await syncAllFromSupabase();
+                        notify('Pengumuman diperbarui.');
+                        openPengumumanModal();
+                    } catch (err) {
+                        notify(err.message, true);
+                    }
+                });
+            });
         });
 
         document.querySelectorAll('[data-del-peng]').forEach(btn => {
@@ -590,6 +648,51 @@
             } catch (err) {
                 notify(err.message, true);
             }
+        });
+
+        document.querySelectorAll('[data-edit-proker]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const p = prokerList.find(x => String(x.id) === String(btn.dataset.editProker));
+                if (!p) return;
+                openAdminModal('Edit Program Kerja', `
+                    <form id="formEditProker" class="space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="bidang" value="${escapeHtml(p.bidang || '')}" placeholder="Bidang" class="p-2 border rounded-lg bg-white">
+                            <input name="status" value="${escapeHtml(p.status || '')}" placeholder="Status" class="p-2 border rounded-lg bg-white">
+                        </div>
+                        <input name="judul" required value="${escapeHtml(p.judul || '')}" placeholder="Judul Proker" class="w-full p-2 border rounded-lg bg-white font-bold">
+                        <input name="jadwal" value="${escapeHtml(p.jadwal || '')}" placeholder="Jadwal pelaksanaan" class="w-full p-2 border rounded-lg bg-white">
+                        <textarea name="deskripsi" rows="3" placeholder="Deskripsi" class="w-full p-2 border rounded-lg bg-white">${escapeHtml(p.deskripsi || '')}</textarea>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" id="btnBatalEditProker" class="flex-1 py-2 rounded-xl border font-bold bg-slate-50">Batal</button>
+                            <button type="submit" class="flex-1 py-2 rounded-xl bg-blue-600 text-white font-bold">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                `);
+                document.getElementById('btnBatalEditProker').addEventListener('click', openPengumumanModal);
+                document.getElementById('formEditProker').addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const fd = new FormData(ev.target);
+                    try {
+                        await sbRequest('proker_osis', `?id=eq.${encodeURIComponent(p.id)}`, {
+                            method: 'PATCH',
+                            headers: { Prefer: 'return=representation' },
+                            body: JSON.stringify({
+                                bidang: fd.get('bidang')?.trim() || 'Umum',
+                                status: fd.get('status')?.trim() || 'Rencana',
+                                judul: fd.get('judul')?.trim(),
+                                jadwal: fd.get('jadwal')?.trim() || '',
+                                deskripsi: fd.get('deskripsi')?.trim() || ''
+                            })
+                        });
+                        await syncAllFromSupabase();
+                        notify('Program kerja diperbarui.');
+                        openPengumumanModal();
+                    } catch (err) {
+                        notify(err.message, true);
+                    }
+                });
+            });
         });
 
         document.querySelectorAll('[data-del-proker]').forEach(btn => {
@@ -712,7 +815,7 @@
                     <input name="kelas" placeholder="Kelas" class="p-2 border rounded-lg bg-white">
                     <input name="password" required placeholder="Password" class="p-2 border rounded-lg bg-white">
                     <select name="role" class="p-2 border rounded-lg bg-white">
-                        <option value="SISWA">SISWA</option>
+                        <option value="SISWA">ANGGOTA / UMUM (SISWA/GURU)</option>
                         <option value="ADMIN">ADMIN</option>
                         ${isAdminUtama() ? '<option value="ADMIN_UTAMA">ADMIN_UTAMA</option>' : ''}
                     </select>
@@ -728,7 +831,7 @@
                             </div>
                             ${isAdminUtama() ? `
                                 <select data-role-id="${u.id}" class="p-1.5 border rounded-lg text-[11px] bg-white">
-                                    <option value="SISWA" ${u.role === 'SISWA' ? 'selected' : ''}>SISWA</option>
+                                    <option value="SISWA" ${u.role === 'SISWA' ? 'selected' : ''}>ANGGOTA / UMUM (SISWA/GURU)</option>
                                     <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
                                     <option value="ADMIN_UTAMA" ${u.role === 'ADMIN_UTAMA' ? 'selected' : ''}>ADMIN_UTAMA</option>
                                 </select>
