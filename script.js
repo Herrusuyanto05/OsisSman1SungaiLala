@@ -1,7 +1,7 @@
 const PORTAL_CONFIG = {
     supabaseUrl: 'https://njsrrfafjqghzahydikl.supabase.co',
     supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qc3JyZmFmanFnaHphaHlkaWtsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNTIwNTgsImV4cCI6MjExMzkyODA1OH0.0UYceamG9yJxqUMDiCDmKTYG_iilArZtewcQ5hvhbyY',
-    appsScriptUploadUrl: 'https://script.google.com/macros/s/AKfycb.../exec',
+    appsScriptUploadUrl: 'https://script.google.com/macros/s/AKfycbzBUxPQ59gZt54F3nXt8wIgYc-4LuOAVo4UEdijMxHkgaw0kHx3bKBOGDprUDQC00h9/exec',
     cacheKey: 'osis_sman1_sungailala_cache_v1'
 };
 
