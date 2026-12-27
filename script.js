@@ -286,26 +286,35 @@ function renderBidang(items = []) {
     }
 
     box.innerHTML = items.map((b) => {
-        const thumb = driveThumbUrl(b.foto_url, 'w1000');
+        const thumb = driveThumbUrl(b.foto_url, 'w1200');
         const full  = driveThumbUrl(b.foto_url, 'w1600');
+        const guruHtml = b.guru_pendamping
+            ? formatNumberedHtml(String(b.guru_pendamping).replace(/\s*,\s*dan\s+/gi, '\n').replace(/\s+dan\s+/gi, '\n'))
+            : '';
+
         return `
-            <div class="bg-white rounded-2xl p-3.5 border-2 border-stabiloBorder shadow-sm flex gap-3 items-start">
+            <div class="bg-white rounded-2xl p-3.5 border-2 border-stabiloBorder shadow-sm space-y-2.5">
+                <h3 class="text-sm font-black text-blue-950 leading-snug">${escapeHtml(b.nama_bidang || 'Bidang OSIS')}</h3>
                 ${thumb ? `
                     <img src="${thumb}" data-full="${full}" onclick="bukaLightbox(this.dataset.full || this.src)"
-                         class="w-20 h-24 rounded-xl object-cover object-top shrink-0 cursor-zoom-in border border-blue-200" loading="lazy">
+                         class="w-full h-52 sm:h-64 rounded-xl object-cover object-top cursor-zoom-in border border-blue-200" loading="lazy">
                 ` : ''}
-                <div class="space-y-1.5 min-w-0 flex-1">
-                    <h3 class="text-xs font-extrabold text-blue-950">${escapeHtml(b.nama_bidang || 'Bidang OSIS')}</h3>
-                    ${b.guru_pendamping ? `<p class="text-[11px] font-bold text-lime-800">Guru Pendamping: ${escapeHtml(b.guru_pendamping)}</p>` : ''}
+                <div class="space-y-1.5 font-bold text-slate-900">
+                    ${guruHtml ? `
+                        <div class="text-[11px] font-bold text-lime-900">
+                            <span class="block text-[11px] font-extrabold text-lime-800 mb-0.5">Guru Pendamping:</span>
+                            ${guruHtml}
+                        </div>
+                    ` : ''}
                     ${b.ketua_bidang ? `
-                        <div class="text-[11px] font-bold text-slate-800">
-                            <span class="block text-[10px] text-slate-500 mb-0.5">Koordinator:</span>
+                        <div class="text-[11px] font-bold text-slate-900">
+                            <span class="block text-[11px] font-extrabold text-slate-700 mb-0.5">Koordinator:</span>
                             ${formatNumberedHtml(b.ketua_bidang)}
                         </div>
                     ` : ''}
                     ${b.anggota ? `
-                        <div class="text-[10px] text-slate-700">
-                            <span class="block text-[10px] text-slate-500 mb-0.5">Anggota:</span>
+                        <div class="text-[11px] font-bold text-slate-900">
+                            <span class="block text-[11px] font-extrabold text-slate-700 mb-0.5">Anggota:</span>
                             ${formatNumberedHtml(b.anggota)}
                         </div>
                     ` : ''}
