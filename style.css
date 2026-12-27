@@ -10,8 +10,41 @@ main {
 
 #page-beranda > div:first-child {
     background: #ffffff !important;
+    background-color: #ffffff !important;
     border: 2.5px solid #84cc16 !important;
     box-shadow: 0 8px 20px rgba(2, 132, 199, 0.14) !important;
+}
+
+/* Nama pengurus inti agar tidak terpotong di kartu 2 kolom */
+[id^="nama-"] {
+    font-size: clamp(10.5px, 2.8vw, 13px) !important;
+    line-height: 1.25 !important;
+    word-break: break-word;
+}
+
+/* Misi & daftar bernomor: nomor sejajar di kiri, isi rata sejajar di kanan */
+#text-misi .misi-item,
+.list-bernomor-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+    line-height: 1.45;
+}
+
+#text-misi .misi-no,
+.list-bernomor-no {
+    flex: 0 0 22px;
+    text-align: right;
+    font-weight: 800;
+    color: #4d7c0f;
+}
+
+#text-misi .misi-teks,
+.list-bernomor-teks {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
 }
 
 #imgLightboxModal {
@@ -29,7 +62,6 @@ main {
     display: flex;
 }
 
-/* Toast notifikasi ringan (pengganti alert bawaan tanpa meredupkan form) */
 #osisToastContainer {
     position: fixed;
     top: 14px;
