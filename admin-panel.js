@@ -254,8 +254,9 @@
                         <input name="nama_bidang" required placeholder="Nama Bidang" class="col-span-2 p-2 border rounded-lg bg-white">
                         <input name="urutan" type="number" value="${bidangList.length + 1}" placeholder="Urutan" class="p-2 border rounded-lg bg-white">
                     </div>
-                    <input name="ketua_bidang" placeholder="Ketua Bidang" class="w-full p-2 border rounded-lg bg-white">
-                    <textarea name="anggota" rows="2" placeholder="Daftar anggota (1 per baris)" class="w-full p-2 border rounded-lg bg-white"></textarea>
+                    <input name="guru_pendamping" placeholder="Guru Pendamping" class="w-full p-2 border rounded-lg bg-white">
+                    <input name="ketua_bidang" placeholder="Koordinator (2 orang, pisahkan dengan / atau &)" class="w-full p-2 border rounded-lg bg-white">
+                    <textarea name="anggota" rows="3" placeholder="Anggota (1 per baris, nomor otomatis sejajar)" class="w-full p-2 border rounded-lg bg-white"></textarea>
                     ${renderSlotUpload('foto_url', 'URL Foto Bidang', '', 'bidang')}
                     <button type="submit" class="w-full py-2 rounded-xl bg-stabilo text-blue-950 font-black">Tambah Bidang</button>
                 </form>
@@ -266,7 +267,7 @@
                         <div class="flex items-center justify-between p-2.5 rounded-xl border bg-white gap-2">
                             <div class="min-w-0">
                                 <p class="font-bold truncate">${escapeHtml(b.nama_bidang)}</p>
-                                <p class="text-[10px] text-slate-500 truncate">${escapeHtml(b.ketua_bidang || '-')}</p>
+                                <p class="text-[10px] text-slate-500 truncate">${escapeHtml(b.guru_pendamping || b.ketua_bidang || '-')}</p>
                             </div>
                             <button type="button" data-del-bidang="${b.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
                         </div>
@@ -317,6 +318,7 @@
                 const payload = [{
                     nama_bidang: fd.get('nama_bidang')?.trim(),
                     urutan: Number(fd.get('urutan') || 1),
+                    guru_pendamping: fd.get('guru_pendamping')?.trim() || '',
                     ketua_bidang: fd.get('ketua_bidang')?.trim() || '',
                     anggota: fd.get('anggota')?.trim() || '',
                     foto_url: fd.get('foto_url')?.trim() || ''
