@@ -1,0 +1,577 @@
+const PORTAL_CONFIG = {
+    supabaseUrl: 'https://YOUR-PROJECT.supabase.co',
+    supabaseAnonKey: 'YOUR-SUPABASE-ANON-KEY',
+    appsScriptUploadUrl: 'https://script.google.com/macros/s/YOUR-DEPLOYMENT-ID/exec',
+    cacheKey: 'osis_sman1_sungailala_cache_v1'
+};
+
+const PortalState = {
+    user: null,
+    cache: {
+        profil: null,
+        bidang: [],
+        proker: [],
+        pengumuman: [],
+        galeri: [],
+        aspirasi: []
+    }
+};
+
+function loadLocalCache() {
+    try {
+        const raw = localStorage.getItem(PORTAL_CONFIG.cacheKey);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            PortalState.cache = { ...PortalState.cache, ...parsed };
+        }
+    } catch (_) {}
+}
+
+function saveLocalCache() {
+    try {
+        localStorage.setItem(PORTAL_CONFIG.cacheKey, JSON.stringify(PortalState.cache));
+    } catch (_) {}
+}
+
+function driveThumbUrl(driveIdOrUrl, size = 'w1000') {
+    if (!driveIdOrUrl) return '';
+    const raw = String(driveIdOrUrl).trim();
+    if (/^https?:\/\//i.test(raw) && !raw.includes('drive.google.com')) return raw;
+
+    let id = raw;
+    const matchId = raw.match(/[?&]id=([^&]+)/) || raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (matchId) id = matchId[1];
+    return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=${size}`;
+}
+
+function escapeHtml(text) {
+    return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+async function sbRequest(table, query = '', options = {}) {
+    const url = `${PORTAL_CONFIG.supabaseUrl}/rest/v1/${table}${query}`;
+    const headers = {
+        apikey: PORTAL_CONFIG.supabaseAnonKey,
+        Authorization: `Bearer ${PORTAL_CONFIG.supabaseAnonKey}`,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+    };
+
+    const res = await fetch(url, { ...options, headers });
+    if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || `Supabase error ${res.status}`);
+    }
+    if (res.status === 204) return null;
+    return res.json();
+}
+
+function showSection(section) {
+    localStorage.setItem('active_section', section);
+    document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+    const target = document.getElementById('page-' + section);
+    if (target) target.classList.remove('hidden');
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-lime-600', 'font-black');
+        btn.classList.add('text-slate-500', 'font-semibold');
+    });
+    const activeBtn = document.getElementById('nav-' + section);
+    if (activeBtn) {
+        activeBtn.classList.remove('text-slate-500', 'font-semibold');
+        activeBtn.classList.add('text-lime-600', 'font-black');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchSubTabPengurus(tab) {
+    localStorage.setItem('active_pengurus_subtab', tab);
+    const btnBidang = document.getElementById('subtab-bidang');
+    const btnProker = document.getElementById('subtab-proker-pengurus');
+    const boxBidang = document.getElementById('container-bidang-osis');
+    const boxProker = document.getElementById('container-proker-osis');
+
+    const aktifCls = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
+    const matiCls  = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
+
+    if (btnBidang) btnBidang.className = tab === 'bidang' ? aktifCls : matiCls;
+    if (btnProker) btnProker.className = tab === 'proker' ? aktifCls : matiCls;
+    if (boxBidang) boxBidang.classList.toggle('hidden', tab !== 'bidang');
+    if (boxProker) boxProker.classList.toggle('hidden', tab !== 'proker');
+}
+
+function switchSubTabInfo(tab) {
+    localStorage.setItem('active_info_subtab', tab);
+    const btnPeng = document.getElementById('subtab-pengumuman');
+    const btnGal  = document.getElementById('subtab-galeri');
+    const boxPeng = document.getElementById('container-berita-osis');
+    const boxGal  = document.getElementById('container-galeri-osis');
+
+    const aktifCls = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
+    const matiCls  = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
+
+    if (btnPeng) btnPeng.className = tab === 'pengumuman' ? aktifCls : matiCls;
+    if (btnGal)  btnGal.className  = tab === 'galeri' ? aktifCls : matiCls;
+    if (boxPeng) boxPeng.classList.toggle('hidden', tab !== 'pengumuman');
+    if (boxGal)  boxGal.classList.toggle('hidden', tab !== 'galeri');
+}
+
+function setSlotFoto(imgId, placeholderOrIconId, srcOrDriveId, isLogo = false) {
+    const img = document.getElementById(imgId);
+    const altEl = document.getElementById(placeholderOrIconId);
+    if (!img) return;
+
+    const thumb = driveThumbUrl(srcOrDriveId, isLogo ? 'w600' : 'w1000');
+    const full  = driveThumbUrl(srcOrDriveId, 'w1600');
+
+    if (!thumb) {
+        img.classList.add('hidden');
+        img.removeAttribute('src');
+        if (altEl) altEl.classList.remove('hidden');
+        return;
+    }
+
+    img.src = thumb;
+    img.dataset.fullSrc = full;
+    img.classList.remove('hidden');
+    if (altEl) altEl.classList.add('hidden');
+}
+
+function renderProfil(data) {
+    if (!data) return;
+
+    setSlotFoto('img-logo-sekolah', 'placeholder-logo-sekolah', data.logo_sekolah, true);
+    setSlotFoto('img-logo-osis', 'placeholder-logo-osis', data.logo_osis, true);
+
+    const roles = ['pembina', 'ketua', 'wakil1', 'wakil2', 'sekretaris', 'bendahara'];
+    roles.forEach((r) => {
+        const namaEl = document.getElementById(`nama-${r}`);
+        if (namaEl) namaEl.textContent = data[`nama_${r}`] || 'Belum Diatur';
+        setSlotFoto(`img-foto-${r}`, `icon-${r}`, data[`foto_${r}`], false);
+    });
+
+    const visiEl = document.getElementById('text-visi');
+    const misiEl = document.getElementById('text-misi');
+    if (visiEl) visiEl.textContent = data.visi || 'Belum ada visi yang diatur.';
+    if (misiEl) misiEl.textContent = data.misi || 'Belum ada misi yang diatur.';
+
+    const kontakEl = document.getElementById('container-kontak-osis');
+    if (kontakEl && data.kontak_json) {
+        const k = typeof data.kontak_json === 'string' ? JSON.parse(data.kontak_json) : data.kontak_json;
+        kontakEl.className = 'text-xs text-slate-700 space-y-1';
+        kontakEl.innerHTML = `
+            ${k.ig ? `<p><i class="fa-brands fa-instagram text-pink-600 mr-1.5"></i>${escapeHtml(k.ig)}</p>` : ''}
+            ${k.wa ? `<p><i class="fa-brands fa-whatsapp text-emerald-600 mr-1.5"></i>${escapeHtml(k.wa)}</p>` : ''}
+            ${k.email ? `<p><i class="fa-solid fa-envelope text-blue-600 mr-1.5"></i>${escapeHtml(k.email)}</p>` : ''}
+        `;
+    }
+}
+
+function renderBidang(items = []) {
+    const box = document.getElementById('container-bidang-osis');
+    if (!box) return;
+    if (!items.length) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-6 border border-blue-200 text-center text-xs text-slate-500 italic">Belum ada data bidang OSIS.</div>';
+        return;
+    }
+
+    box.innerHTML = items.map((b) => {
+        const thumb = driveThumbUrl(b.foto_url, 'w1000');
+        const full  = driveThumbUrl(b.foto_url, 'w1600');
+        return `
+            <div class="bg-white rounded-2xl p-3.5 border-2 border-stabiloBorder shadow-sm flex gap-3 items-start">
+                ${thumb ? `
+                    <img src="${thumb}" data-full="${full}" onclick="bukaLightbox(this.dataset.full || this.src)"
+                         class="w-20 h-24 rounded-xl object-cover object-top shrink-0 cursor-zoom-in border border-blue-200" loading="lazy">
+                ` : ''}
+                <div class="space-y-1 min-w-0">
+                    <h3 class="text-xs font-extrabold text-blue-950">${escapeHtml(b.nama_bidang || 'Bidang OSIS')}</h3>
+                    ${b.ketua_bidang ? `<p class="text-[11px] font-bold text-slate-700">Ketua: ${escapeHtml(b.ketua_bidang)}</p>` : ''}
+                    ${b.anggota ? `<p class="text-[10px] text-slate-600 whitespace-pre-line">${escapeHtml(b.anggota)}</p>` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderProker(items = []) {
+    const box = document.getElementById('container-proker-osis');
+    if (!box) return;
+    if (!items.length) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">Belum ada program kerja yang dipublikasikan.</div>';
+        return;
+    }
+
+    box.innerHTML = items.map((p) => `
+        <div class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+                <span class="bg-stabiloBg text-blue-950 border border-stabiloBorder text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                    ${escapeHtml(p.bidang || 'Umum')}
+                </span>
+                <span class="text-[10px] font-bold text-slate-500">${escapeHtml(p.status || 'Rencana')}</span>
+            </div>
+            <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(p.judul || '-')}</h4>
+            ${p.deskripsi ? `<p class="text-[11px] text-slate-600 whitespace-pre-line">${escapeHtml(p.deskripsi)}</p>` : ''}
+            ${p.jadwal ? `<p class="text-[10px] font-semibold text-blue-600"><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(p.jadwal)}</p>` : ''}
+        </div>
+    `).join('');
+}
+
+function renderPengumuman(items = []) {
+    const box = document.getElementById('container-berita-osis');
+    if (!box) return;
+    if (!items.length) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">Belum ada pengumuman terbaru.</div>';
+        return;
+    }
+
+    box.innerHTML = items.map((item) => {
+        const thumb = driveThumbUrl(item.foto_url, 'w1000');
+        const full  = driveThumbUrl(item.foto_url, 'w1600');
+        return `
+            <article class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden">
+                ${thumb ? `
+                    <img src="${thumb}" data-full="${full}" onclick="bukaLightbox(this.dataset.full || this.src)"
+                         class="w-full max-h-64 object-cover cursor-zoom-in" loading="lazy">
+                ` : ''}
+                <div class="p-3.5 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Pengumuman')}</h3>
+                        <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(item.tanggal || '')}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.isi || '')}</p>
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
+function renderGaleriItems(items = []) {
+    const grid = document.getElementById('grid-galeri-osis');
+    if (!grid) return;
+    if (!Array.isArray(items) || items.length === 0) {
+        grid.innerHTML = `
+            <div class="col-span-2 sm:col-span-3 bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
+                Belum ada foto kegiatan di galeri.
+            </div>`;
+        return;
+    }
+
+    grid.innerHTML = items.map((item) => {
+        const source = item.file_id || item.foto_url;
+        const thumb = driveThumbUrl(source, 'w1000');
+        const full  = driveThumbUrl(source, 'w1600');
+        const judul = escapeHtml(item.judul || 'Kegiatan OSIS');
+        const tgl   = escapeHtml(item.tanggal || '');
+        return `
+            <div class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col">
+                <div class="aspect-square bg-slate-100 overflow-hidden">
+                    <img src="${thumb}" data-full="${full}" alt="${judul}" onclick="bukaLightbox(this.dataset.full || this.src)"
+                         class="w-full h-full object-cover object-top cursor-zoom-in" loading="lazy">
+                </div>
+                <div class="p-2.5 space-y-0.5">
+                    <p class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-snug">${judul}</p>
+                    ${tgl ? `<p class="text-[9px] text-slate-500 font-semibold">${tgl}</p>` : ''}
+                </div>
+            </div>`;
+    }).join('');
+}
+
+function renderAspirasi(items = []) {
+    const box = document.getElementById('container-list-surat');
+    if (!box) return;
+    if (!items.length) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">Belum ada aspirasi atau surat kaleng.</div>';
+        return;
+    }
+
+    box.innerHTML = items.map((a) => {
+        const pengirim = a.anonim ? 'Anonim' : `${escapeHtml(a.nama || 'Siswa')} (${escapeHtml(a.kelas || '-')})`;
+        return `
+            <div class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold text-blue-700">${pengirim}</span>
+                    <span class="text-[9px] text-slate-400">${escapeHtml((a.created_at || '').slice(0, 10))}</span>
+                </div>
+                <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(a.judul || 'Aspirasi')}</h4>
+                <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(a.isi || '')}</p>
+                ${a.balasan_admin ? `
+                    <div class="mt-2 p-2.5 rounded-xl bg-stabiloBg border border-stabiloBorder text-[11px] text-blue-950">
+                        <span class="font-extrabold">Balasan OSIS:</span> ${escapeHtml(a.balasan_admin)}
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }).join('');
+}
+
+function compressImageToBase64(file, maxWidth = 1280, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const scale = Math.min(1, maxWidth / img.width);
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                resolve({
+                    base64: dataUrl.split(',')[1],
+                    mimeType: 'image/jpeg',
+                    fileName: file.name.replace(/\.[^.]+$/, '') + '.jpg'
+                });
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri') {
+    const compressed = await compressImageToBase64(file);
+    const res = await fetch(PORTAL_CONFIG.appsScriptUploadUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+            action: 'upload_foto',
+            folder: folderType,
+            fileName: compressed.fileName,
+            mimeType: compressed.mimeType,
+            base64: compressed.base64
+        })
+    });
+    const data = await res.json();
+    if (!data || !data.file_id) {
+        throw new Error(data?.message || 'Upload ke Google Drive gagal');
+    }
+    return {
+        file_id: data.file_id,
+        foto_url: driveThumbUrl(data.file_id, 'w1000')
+    };
+}
+
+function bukaUploadGaleri() {
+    if (!PortalState.user || !['ADMIN_UTAMA', 'ADMIN'].includes(PortalState.user.role)) {
+        alert('Hanya Admin OSIS atau Admin Utama yang dapat mengunggah galeri.');
+        return;
+    }
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const judul = prompt('Judul kegiatan foto:')?.trim() || 'Kegiatan OSIS';
+        const tanggal = new Date().toISOString().slice(0, 10);
+
+        try {
+            const uploaded = await uploadFotoKeDriveViaAppsScript(file, 'galeri');
+            const payload = [{
+                judul,
+                tanggal,
+                file_id: uploaded.file_id,
+                foto_url: uploaded.foto_url
+            }];
+            await sbRequest('galeri_osis', '', {
+                method: 'POST',
+                headers: { Prefer: 'return=representation' },
+                body: JSON.stringify(payload)
+            });
+            await syncAllFromSupabase();
+            alert('Foto galeri berhasil diunggah.');
+        } catch (err) {
+            alert(`Gagal upload galeri: ${err.message}`);
+        }
+    };
+    input.click();
+}
+
+function bukaLightbox(src) {
+    if (!src) return;
+    const modal = document.getElementById('imgLightboxModal');
+    const img = document.getElementById('imgLightboxContent');
+    if (!modal || !img) return;
+    img.src = src;
+    modal.classList.add('active');
+}
+
+function tutupLightbox() {
+    const modal = document.getElementById('imgLightboxModal');
+    const img = document.getElementById('imgLightboxContent');
+    if (modal) modal.classList.remove('active');
+    if (img) img.src = '';
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') tutupLightbox();
+});
+
+async function bukaFormAspirasi() {
+    if (!PortalState.user) {
+        showSection('akun');
+        return;
+    }
+    const judul = prompt('Judul aspirasi / surat kaleng:')?.trim();
+    if (!judul) return;
+    const isi = prompt('Isi kritik, saran, atau pertanyaan:')?.trim();
+    if (!isi) return;
+    const anonim = confirm('Kirim sebagai Anonim? (OK = Anonim, Cancel = Tampilkan nama)');
+
+    try {
+        await sbRequest('aspirasi_osis', '', {
+            method: 'POST',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify([{
+                nisn: PortalState.user.nisn,
+                nama: PortalState.user.nama,
+                kelas: PortalState.user.kelas || '',
+                anonim,
+                judul,
+                isi
+            }])
+        });
+        await syncAllFromSupabase();
+        alert('Aspirasi berhasil dikirim.');
+    } catch (err) {
+        alert(`Gagal mengirim aspirasi: ${err.message}`);
+    }
+}
+
+async function handleLogin(event) {
+    event.preventDefault();
+    const errBox = document.getElementById('login-error-msg');
+    const nisn = document.getElementById('input-nisn')?.value.trim();
+    const password = document.getElementById('input-password')?.value.trim();
+    if (errBox) errBox.classList.add('hidden');
+
+    try {
+        const rows = await sbRequest(
+            'akun_osis',
+            `?nisn=eq.${encodeURIComponent(nisn)}&password=eq.${encodeURIComponent(password)}&select=nisn,nama,kelas,role`
+        );
+        if (!Array.isArray(rows) || rows.length === 0) {
+            throw new Error('NISN / ID Akun atau password tidak sesuai.');
+        }
+        const user = {
+            nisn: rows[0].nisn,
+            nama: rows[0].nama,
+            kelas: rows[0].kelas || '',
+            role: String(rows[0].role || 'SISWA').toUpperCase()
+        };
+        localStorage.setItem('user_login', JSON.stringify(user));
+        PortalState.user = user;
+        cekSesiUI();
+    } catch (err) {
+        if (errBox) {
+            errBox.textContent = err.message;
+            errBox.classList.remove('hidden');
+        }
+    }
+}
+
+function logoutPortal() {
+    localStorage.removeItem('user_login');
+    PortalState.user = null;
+    cekSesiUI();
+    showSection('beranda');
+}
+
+function cekSesiUI() {
+    const raw = localStorage.getItem('user_login');
+    const boxLogin = document.getElementById('box-login-akun');
+    const boxUser = document.getElementById('box-user-aktif');
+    const panelUtama = document.getElementById('panel-admin-utama');
+    const panelOsis = document.getElementById('panel-admin-osis');
+    const btnUploadGaleri = document.getElementById('btn-upload-galeri');
+
+    if (!raw) {
+        PortalState.user = null;
+        boxLogin?.classList.remove('hidden');
+        boxUser?.classList.add('hidden');
+        panelUtama?.classList.add('hidden');
+        panelOsis?.classList.add('hidden');
+        btnUploadGaleri?.classList.add('hidden');
+        return;
+    }
+
+    try {
+        const user = JSON.parse(raw);
+        const role = String(user.role || 'SISWA').toUpperCase();
+        user.role = role;
+        PortalState.user = user;
+
+        boxLogin?.classList.add('hidden');
+        boxUser?.classList.remove('hidden');
+
+        const namaEl = document.getElementById('profil-nama-user');
+        const metaEl = document.getElementById('profil-meta-user');
+        const badgeEl = document.getElementById('badge-role-user');
+        if (namaEl) namaEl.textContent = user.nama || '-';
+        if (metaEl) metaEl.textContent = `${user.nisn || ''} • ${user.kelas || ''}`;
+        if (badgeEl) badgeEl.textContent = role;
+
+        const isUtama = role === 'ADMIN_UTAMA';
+        const isAdmin = isUtama || role === 'ADMIN';
+
+        panelUtama?.classList.toggle('hidden', !isUtama);
+        panelOsis?.classList.toggle('hidden', !isAdmin);
+        btnUploadGaleri?.classList.toggle('hidden', !isAdmin);
+    } catch (_) {
+        localStorage.removeItem('user_login');
+    }
+}
+
+function renderAllFromCache() {
+    renderProfil(PortalState.cache.profil);
+    renderBidang(PortalState.cache.bidang);
+    renderProker(PortalState.cache.proker);
+    renderPengumuman(PortalState.cache.pengumuman);
+    renderGaleriItems(PortalState.cache.galeri);
+    renderAspirasi(PortalState.cache.aspirasi);
+}
+
+async function syncAllFromSupabase() {
+    if (PORTAL_CONFIG.supabaseUrl.includes('YOUR-PROJECT')) return;
+
+    const [profilRows, bidang, proker, pengumuman, galeri, aspirasi] = await Promise.all([
+        sbRequest('profil_osis', '?select=*&limit=1').catch(() => null),
+        sbRequest('bidang_osis', '?select=*&order=urutan.asc').catch(() => null),
+        sbRequest('proker_osis', '?select=*&order=id.desc').catch(() => null),
+        sbRequest('pengumuman_osis', '?select=*&order=created_at.desc').catch(() => null),
+        sbRequest('galeri_osis', '?select=*&order=created_at.desc').catch(() => null),
+        sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => null)
+    ]);
+
+    if (Array.isArray(profilRows) && profilRows[0]) PortalState.cache.profil = profilRows[0];
+    if (Array.isArray(bidang)) PortalState.cache.bidang = bidang;
+    if (Array.isArray(proker)) PortalState.cache.proker = proker;
+    if (Array.isArray(pengumuman)) PortalState.cache.pengumuman = pengumuman;
+    if (Array.isArray(galeri)) PortalState.cache.galeri = galeri;
+    if (Array.isArray(aspirasi)) PortalState.cache.aspirasi = aspirasi;
+
+    saveLocalCache();
+    renderAllFromCache();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadLocalCache();
+    cekSesiUI();
+    renderAllFromCache();
+
+    switchSubTabPengurus(localStorage.getItem('active_pengurus_subtab') || 'bidang');
+    switchSubTabInfo(localStorage.getItem('active_info_subtab') || 'pengumuman');
+    showSection(localStorage.getItem('active_section') || 'beranda');
+
+    syncAllFromSupabase();
+});
