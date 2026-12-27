@@ -53,6 +53,49 @@ function escapeHtml(text) {
         .replace(/'/g, '&#039;');
 }
 
+function formatNamaStrukturHtml(rawText) {
+    const clean = String(rawText || '').trim();
+    if (!clean) return 'Belum Diatur';
+
+    const normalized = clean.replace(/\s*(?:\/|\r?\n)+\s*/g, '\n');
+    const chunks = normalized
+        .split('\n')
+        .flatMap((part) => part.split(/(?=(?:^|\s)2\.\s*)/g))
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+    if (chunks.length <= 1 && !/^\d+\.\s*/.test(clean)) {
+        return escapeHtml(clean);
+    }
+
+    return `
+        <div class="space-y-1.5 text-left inline-block w-full">
+            ${chunks.map((chunk, idx) => {
+                const match = chunk.match(/^(\d+)\.\s*(.+)$/);
+                const no = match ? `${match[1]}.` : `${idx + 1}.`;
+                const nama = match ? match[2].trim() : chunk;
+                return `
+                    <div class="flex items-start gap-1.5 leading-snug">
+                        <span class="shrink-0 font-extrabold text-lime-700 w-4 text-right">${escapeHtml(no)}</span>
+                        <span class="flex-1 break-words">${escapeHtml(nama)}</span>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+function applyBadgeHijauStruktur() {
+    ['sekretaris', 'bendahara'].forEach((role) => {
+        const namaEl = document.getElementById(`nama-${role}`);
+        const card = namaEl?.closest('.rounded-2xl');
+        const badge = card?.querySelector('span.rounded-full');
+        if (!badge) return;
+        badge.classList.remove('bg-blue-600', 'bg-blue-700', 'bg-red-600');
+        badge.classList.add('bg-lime-600', 'text-white');
+    });
+}
+
 async function sbRequest(table, query = '', options = {}) {
     const url = `${PORTAL_CONFIG.supabaseUrl}/rest/v1/${table}${query}`;
     const headers = {
@@ -143,6 +186,7 @@ function setSlotFoto(imgId, placeholderOrIconId, srcOrDriveId, isLogo = false) {
 }
 
 function renderProfil(data) {
+    applyBadgeHijauStruktur();
     if (!data) return;
 
     setSlotFoto('img-logo-sekolah', 'placeholder-logo-sekolah', data.logo_sekolah, true);
@@ -151,7 +195,14 @@ function renderProfil(data) {
     const roles = ['pembina', 'ketua', 'wakil1', 'wakil2', 'sekretaris', 'bendahara'];
     roles.forEach((r) => {
         const namaEl = document.getElementById(`nama-${r}`);
-        if (namaEl) namaEl.textContent = data[`nama_${r}`] || 'Belum Diatur';
+        const rawNama = data[`nama_${r}`] || 'Belum Diatur';
+        if (namaEl) {
+            if (r === 'sekretaris' || r === 'bendahara') {
+                namaEl.innerHTML = formatNamaStrukturHtml(rawNama);
+            } else {
+                namaEl.textContent = rawNama;
+            }
+        }
         setSlotFoto(`img-foto-${r}`, `icon-${r}`, data[`foto_${r}`], false);
     });
 
