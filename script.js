@@ -297,7 +297,7 @@ function renderBidang(items = []) {
                 <h3 class="text-sm font-black text-blue-950 leading-snug">${escapeHtml(b.nama_bidang || 'Bidang OSIS')}</h3>
                 ${thumb ? `
                     <img src="${thumb}" data-full="${full}" onclick="bukaLightbox(this.dataset.full || this.src)"
-                         class="w-full h-52 sm:h-64 rounded-xl object-cover object-top cursor-zoom-in border border-blue-200" loading="lazy">
+                         class="foto-bidang-full" loading="lazy">
                 ` : ''}
                 <div class="space-y-1.5 font-bold text-slate-900">
                     ${guruHtml ? `
