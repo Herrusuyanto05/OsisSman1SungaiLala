@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Portal Resmi OSIS SMAN 1 Sungai Lala</title>
+    <!-- Tailwind CSS CDN & FontAwesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        stabilo: '#a3e635',       /* Hijau Stabilo Terang */
+                        stabiloBg: '#f7fee7',     /* Hijau Stabilo Tipis / Daun Muda */
+                        stabiloBorder: '#84cc16', /* Border Hijau Stabilo */
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+        }
+        .bottom-nav {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        #imgLightboxModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background-color: rgba(0, 0, 0, 0.9);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        #imgLightboxModal.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="bg-blue-50 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- KONTEN UTAMA (FULL-SCREEN, JUDUL & LOGIN IKUT BERGULIR) -->
+    <main class="max-w-3xl mx-auto px-3 pt-4 pb-6 space-y-5 flex-grow w-full">
+
+        <!-- ================= TAB 1: BERANDA ================= -->
+        <section id="page-beranda" class="page-section space-y-5">
+            <!-- Hero Judul Portal (Ikut Bergulir) -->
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border-2 border-stabiloBorder text-center">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="w-14 h-14 sm:w-20 sm:h-20 bg-blue-50 rounded-xl border border-dashed border-blue-400 flex items-center justify-center text-blue-600 font-bold text-[9px] sm:text-xs shrink-0 overflow-hidden">
+                        <img id="img-logo-sekolah" src="" alt="Logo Sekolah" class="w-full h-full object-contain hidden">
+                        <span id="placeholder-logo-sekolah">Logo Sekolah</span>
+                    </div>
+                    <div class="space-y-1 flex-grow">
+                        <p class="text-[10px] sm:text-xs font-black tracking-wider text-blue-600 uppercase">Organisasi Siswa Intra Sekolah (OSIS)</p>
+                        <h1 class="text-base sm:text-2xl font-extrabold text-slate-900 leading-tight">PORTAL RESMI OSIS<br>SMAN 1 SUNGAI LALA</h1>
+                        <p class="text-[10px] sm:text-xs font-semibold text-slate-600">Aplikasi & Informasi Digital</p>
+                        <span class="inline-block bg-stabiloBg border border-stabiloBorder text-blue-950 italic font-bold text-[9px] sm:text-xs px-2.5 py-0.5 rounded-full">
+                            "Kreatif, Inovatif, Berkarakter & Mengabdi"
+                        </span>
+                    </div>
+                    <div class="w-14 h-14 sm:w-20 sm:h-20 bg-blue-50 rounded-xl border border-dashed border-blue-400 flex items-center justify-center text-blue-600 font-bold text-[9px] sm:text-xs shrink-0 overflow-hidden">
+                        <img id="img-logo-osis" src="" alt="Logo OSIS" class="w-full h-full object-contain hidden">
+                        <span id="placeholder-logo-osis">Logo OSIS</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Struktur Inti OSIS -->
+            <div class="space-y-3">
+                <div class="flex items-center gap-2 border-b border-blue-200 pb-1.5">
+                    <i class="fa-solid fa-crown text-stabiloBorder text-lg"></i>
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-800">Struktur Inti OSIS Periode Ini</h2>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Pembina -->
+                    <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
+                        <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
+                            <img id="img-foto-pembina" src="" class="w-full h-full object-cover hidden">
+                            <i id="icon-pembina" class="fa-solid fa-user"></i>
+                        </div>
+                        <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Pembina OSIS</span>
+                        <h4 id="nama-pembina" class="text-xs font-bold text-slate-900 mt-1 leading-tight">Belum Diatur</h4>
+                    </div>
+                    <!-- Ketua -->
+                    <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
+                        <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
+                            <img id="img-foto-ketua" src="" class="w-full h-full object-cover hidden">
+                            <i id="icon-ketua" class="fa-solid fa-user"></i>
+                        </div>
+                        <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Ketua OSIS</span>
+                        <h4 id="nama-ketua" class="text-xs font-bold text-slate-900 mt-1 leading-tight">Belum Diatur</h4>
+                    </div>
+                    <!-- Wakil 1 -->
+                    <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
+                        <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
+                            <img id="img-foto-wakil1" src="" class="w-full h-full object-cover hidden">
+                            <i id="icon-wakil1" class="fa-solid fa-user"></i>
+                        </div>
+                        <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Wakil Ketua 1</span>
+                        <h4 id="nama-wakil1" class="text-xs font-bold text-slate-900 mt-1 leading-tight">Belum Diatur</h4>
+                    </div>
+                    <!-- Wakil 2 -->
+                    <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
+                        <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
+                            <img id="img-foto-wakil2" src="" class="w-full h-full object-cover hidden">
+                            <i id="icon-wakil2" class="fa-solid fa-user"></i>
+                        </div>
+                        <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Wakil Ketua 2</span>
+                        <h4 id="nama-wakil2" class="text-xs font-bold text-slate-900 mt-1 leading-tight">Belum Diatur</h4>
+                    </div>
+                    <!-- Sekretaris -->
+                    <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
+                        <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
+                            <img id="img-foto-sekretaris" src="" class="w-full h-full object-cover hidden">
+                            <i id="icon-sekretaris" class="fa-solid fa-user"></i>
+                        </div>
+                        <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Sekretaris</span>
+                        <h4 id="nama-sekretaris" class="text-xs font-bold text-slate-900 mt-1 leading-tight">Belum Diatur</h4>
+                    </div>
+                    <!-- Bendahara -->
+                    <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
+                        <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
+                            <img id="img-foto-bendahara" src="" class="w-full h-full object-cover hidden">
+                            <i id="icon-bendahara" class="fa-solid fa-user"></i>
+                        </div>
+                        <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Bendahara</span>
+                        <h4 id="nama-bendahara" class="text-xs font-bold text-slate-900 mt-1 leading-tight">Belum Diatur</h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visi & Misi -->
+            <div class="bg-white rounded-2xl p-4 border border-blue-200 shadow-sm space-y-3">
+                <div class="flex items-center gap-2 border-b border-blue-100 pb-2">
+                    <div class="w-8 h-8 bg-blue-600 text-white rounded-xl flex items-center justify-center text-sm shadow">
+                        <i class="fa-solid fa-bullseye"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Visi & Misi OSIS</h3>
+                        <p class="text-[10px] text-blue-600 font-semibold">SMAN 1 Sungai Lala</p>
+                    </div>
+                </div>
+                <div class="bg-stabiloBg p-3.5 rounded-xl border-2 border-stabiloBorder">
+                    <h4 class="font-extrabold text-blue-950 text-xs flex items-center gap-1.5 mb-1">
+                        <i class="fa-solid fa-star text-lime-600"></i> VISI OSIS
+                    </h4>
+                    <p id="text-visi" class="text-slate-800 text-xs leading-relaxed font-semibold text-justify">Belum ada visi yang diatur.</p>
+                </div>
+                <div class="bg-stabiloBg p-3.5 rounded-xl border-2 border-stabiloBorder">
+                    <h4 class="font-extrabold text-blue-950 text-xs flex items-center gap-1.5 mb-1">
+                        <i class="fa-solid fa-rocket text-lime-600"></i> MISI OSIS
+                    </h4>
+                    <div id="text-misi" class="text-xs text-slate-800 font-semibold leading-relaxed text-justify whitespace-pre-line">Belum ada misi yang diatur.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: PENGURUS ================= -->
+        <section id="page-pengurus" class="page-section space-y-4 hidden">
+            <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-users text-stabiloBorder text-xl"></i>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-800">Daftar Pengurus & Bidang OSIS</h2>
+                    <p class="text-xs text-blue-600 font-semibold">SMAN 1 Sungai Lala</p>
+                </div>
+            </div>
+            <div id="container-bidang-osis" class="grid grid-cols-1 gap-3">
+                <div class="bg-white rounded-2xl p-6 border border-blue-200 text-center text-xs text-slate-500 italic">
+                    Belum ada data bidang OSIS. (Akan terhubung ke Supabase)
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: INFO (PENGUMUMAN & PROKER) ================= -->
+        <section id="page-info" class="page-section space-y-4 hidden">
+            <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-bullhorn text-stabiloBorder text-xl"></i>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-800">Info & Program Kerja</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Berita, Pengumuman & Agenda OSIS</p>
+                </div>
+            </div>
+
+            <!-- Sub-tab Switch -->
+            <div class="grid grid-cols-2 gap-2">
+                <button id="subtab-pengumuman" onclick="switchSubTabInfo('pengumuman')" class="py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition">
+                    <i class="fa-solid fa-newspaper mr-1"></i> Pengumuman
+                </button>
+                <button id="subtab-proker" onclick="switchSubTabInfo('proker')" class="py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition">
+                    <i class="fa-solid fa-list-check mr-1"></i> Program Kerja
+                </button>
+            </div>
+
+            <div id="container-berita-osis" class="space-y-3">
+                <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
+                    Belum ada pengumuman terbaru.
+                </div>
+            </div>
+            <div id="container-proker-osis" class="space-y-3 hidden">
+                <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
+                    Belum ada program kerja yang dipublikasikan.
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: ASPIRASI (SURAT KALENG) ================= -->
+        <section id="page-aspirasi" class="page-section space-y-4 hidden">
+            <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-envelope-open-text text-stabiloBorder text-xl"></i>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-800">Surat Kaleng & Aspirasi</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Sampaikan kritik, saran, atau pertanyaan</p>
+                </div>
+            </div>
+            <div class="bg-stabiloBg p-4 rounded-2xl border-2 border-stabiloBorder shadow-sm flex items-center justify-between gap-3">
+                <div>
+                    <h4 class="font-extrabold text-blue-950 text-xs">Punya Kritik, Saran, atau Pertanyaan?</h4>
+                    <p class="text-[10px] text-slate-700">Masuk akun dulu untuk mengirim aspirasi.</p>
+                </div>
+                <button onclick="bukaFormAspirasi()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shadow shrink-0">
+                    <i class="fa-solid fa-pen-nib mr-1"></i> Kirim
+                </button>
+            </div>
+            <div id="container-list-surat" class="space-y-3">
+                <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
+                    Belum ada aspirasi atau surat kaleng.
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 5: AKUN (LOGIN & PANEL ROLE) ================= -->
+        <section id="page-akun" class="page-section space-y-4 hidden">
+            <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-circle-user text-stabiloBorder text-xl"></i>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-800">Akun & Akses Portal</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Login NISN, Profil & Panel Pengelola</p>
+                </div>
+            </div>
+
+            <!-- Form Login (Ikut Bergulir) -->
+            <div id="box-login-akun" class="bg-white rounded-2xl p-5 border-2 border-blue-700 shadow-sm space-y-3">
+                <div class="bg-blue-900 text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded-full inline-block tracking-wide">
+                    Login Portal
+                </div>
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Login Akses Siswa / Guru / Admin</h3>
+                    <p class="text-xs text-slate-500">Masukkan NISN (10 digit teks) & Password Anda</p>
+                </div>
+                <div id="login-error-msg" class="hidden bg-rose-50 text-rose-700 border border-rose-200 rounded-xl p-2.5 text-xs font-semibold text-center"></div>
+                <form onsubmit="handleLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-700 block mb-1">NISN / ID Akun</label>
+                        <input type="text" id="input-nisn" inputmode="numeric" placeholder="Contoh: 0105762511 atau 1000" required class="w-full px-3.5 py-2.5 border border-blue-200 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-stabiloBorder">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-700 block mb-1">Password</label>
+                        <input type="password" id="input-password" placeholder="Masukkan Password" required class="w-full px-3.5 py-2.5 border border-blue-200 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-stabiloBorder">
+                    </div>
+                    <button type="submit" id="btn-submit-login" class="w-full bg-stabilo hover:bg-lime-400 text-blue-950 font-black py-2.5 rounded-xl text-xs uppercase tracking-wide shadow transition">
+                        Masuk
+                    </button>
+                </form>
+            </div>
+
+            <!-- Profil & Menu Setelah Login -->
+            <div id="box-user-aktif" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm flex items-center justify-between gap-3">
+                    <div>
+                        <span id="badge-role-user" class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase mb-1">SISWA</span>
+                        <h3 id="profil-nama-user" class="text-sm font-extrabold text-slate-900">-</h3>
+                        <p id="profil-meta-user" class="text-[11px] text-slate-500 font-medium">-</p>
+                    </div>
+                    <button onclick="logoutPortal()" class="bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 font-bold px-3 py-2 rounded-xl text-xs transition shrink-0">
+                        <i class="fa-solid fa-power-off mr-1"></i> Keluar
+                    </button>
+                </div>
+
+                <!-- Slot Menu Khusus Admin Utama (Herru) -->
+                <div id="panel-admin-utama" class="hidden bg-white rounded-2xl p-4 border-2 border-amber-400 shadow-sm space-y-2.5">
+                    <h4 class="text-xs font-extrabold text-amber-800 uppercase tracking-wide flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-halved"></i> Panel Admin Utama
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
+                            <i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i> Import .xlsx Data Master
+                        </div>
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
+                            <i class="fa-solid fa-sliders text-blue-600 mr-1.5"></i> Atur Profil & Kontak OSIS
+                        </div>
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
+                            <i class="fa-solid fa-user-gear text-indigo-600 mr-1.5"></i> Kelola Akun & Role Admin
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slot Menu Khusus Admin OSIS & Admin Utama -->
+                <div id="panel-admin-osis" class="hidden bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm space-y-2.5">
+                    <h4 class="text-xs font-extrabold text-blue-950 uppercase tracking-wide flex items-center gap-1.5">
+                        <i class="fa-solid fa-screwdriver-wrench text-lime-600"></i> Panel Admin OSIS
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
+                            <i class="fa-solid fa-pen-to-square text-blue-600 mr-1.5"></i> Kelola Pengumuman & Foto
+                        </div>
+                        <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
+                            <i class="fa-solid fa-list-check text-emerald-600 mr-1.5"></i> Kelola Program Kerja
+                        </div>
+                        <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
+                            <i class="fa-solid fa-comments text-amber-600 mr-1.5"></i> Moderasi Komentar & Surat Kaleng
+                        </div>
+                        <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
+                            <i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i> Tambah Anggota OSIS
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kontak & Bantuan -->
+            <div class="bg-white rounded-2xl p-4 border border-blue-200 shadow-sm space-y-2.5">
+                <h4 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-headset text-blue-600"></i> Bantuan & Kontak OSIS
+                </h4>
+                <div id="container-kontak-osis" class="text-xs text-slate-500 italic">
+                    Belum ada data kontak yang diatur Admin Utama.
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER MENGALIR (IKUT BERGULIR DI BAWAH KONTEN) -->
+        <footer class="pt-4 pb-2 text-center space-y-0.5 border-t border-blue-200/80">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-600">&copy; 2026 OSIS SMAN 1 SUNGAI LALA</p>
+            <p class="text-[10px] sm:text-xs font-black text-lime-700 tracking-wide">Dikembangkan oleh: HERRU SUYANTO, S.Pd.</p>
+        </footer>
+    </main>
+
+    <!-- SATU-SATUNYA MENU TETAP: BOTTOM NAVIGATION -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 bg-white border-t border-blue-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] z-40">
+        <div class="max-w-3xl mx-auto grid grid-cols-5">
+            <button onclick="showSection('beranda')" id="nav-beranda" class="nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-lime-600 font-black transition">
+                <i class="fa-solid fa-house text-base"></i>
+                <span class="text-[10px]">Beranda</span>
+            </button>
+            <button onclick="showSection('pengurus')" id="nav-pengurus" class="nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold transition">
+                <i class="fa-solid fa-users text-base"></i>
+                <span class="text-[10px]">Pengurus</span>
+            </button>
+            <button onclick="showSection('info')" id="nav-info" class="nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold transition">
+                <i class="fa-solid fa-bullhorn text-base"></i>
+                <span class="text-[10px]">Info</span>
+            </button>
+            <button onclick="showSection('aspirasi')" id="nav-aspirasi" class="nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold transition">
+                <i class="fa-solid fa-envelope text-base"></i>
+                <span class="text-[10px]">Aspirasi</span>
+            </button>
+            <button onclick="showSection('akun')" id="nav-akun" class="nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold transition">
+                <i class="fa-solid fa-user text-base"></i>
+                <span class="text-[10px]">Akun</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- LIGHTBOX ZOOM FOTO -->
+    <div id="imgLightboxModal" onclick="tutupLightbox()">
+        <img id="imgLightboxContent" src="" class="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl">
+    </div>
+
+    <script>
+        function showSection(section) {
+            localStorage.setItem('active_section', section);
+            document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById('page-' + section);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-lime-600', 'font-black');
+                btn.classList.add('text-slate-500', 'font-semibold');
+            });
+            const activeBtn = document.getElementById('nav-' + section);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-500', 'font-semibold');
+                activeBtn.classList.add('text-lime-600', 'font-black');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchSubTabInfo(tab) {
+            const btnPeng = document.getElementById('subtab-pengumuman');
+            const btnProk = document.getElementById('subtab-proker');
+            const boxPeng = document.getElementById('container-berita-osis');
+            const boxProk = document.getElementById('container-proker-osis');
+
+            if (tab === 'pengumuman') {
+                btnPeng.className = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
+                btnProk.className = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
+                boxPeng.classList.remove('hidden');
+                boxProk.classList.add('hidden');
+            } else {
+                btnProk.className = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
+                btnPeng.className = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
+                boxProk.classList.remove('hidden');
+                boxPeng.classList.add('hidden');
+            }
+        }
+
+        function bukaLightbox(src) {
+            if (!src) return;
+            document.getElementById('imgLightboxContent').src = src;
+            document.getElementById('imgLightboxModal').classList.add('active');
+        }
+
+        function tutupLightbox() {
+            document.getElementById('imgLightboxModal').classList.remove('active');
+        }
+
+        function bukaFormAspirasi() {
+            const sesi = localStorage.getItem('user_login');
+            if (!sesi) {
+                showSection('akun');
+                return;
+            }
+            alert('Form kirim Surat Kaleng akan disambungkan ke Supabase pada tahap berikutnya.');
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const errBox = document.getElementById('login-error-msg');
+            errBox.innerText = 'Koneksi login Supabase belum dipasang. Kita sambungkan di tahap berikutnya.';
+            errBox.classList.remove('hidden');
+        }
+
+        function logoutPortal() {
+            localStorage.removeItem('user_login');
+            cekSesiUI();
+            showSection('beranda');
+        }
+
+        function cekSesiUI() {
+            const raw = localStorage.getItem('user_login');
+            const boxLogin = document.getElementById('box-login-akun');
+            const boxUser = document.getElementById('box-user-aktif');
+            const panelUtama = document.getElementById('panel-admin-utama');
+            const panelOsis = document.getElementById('panel-admin-osis');
+
+            if (!raw) {
+                boxLogin.classList.remove('hidden');
+                boxUser.classList.add('hidden');
+                panelUtama.classList.add('hidden');
+                panelOsis.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const user = JSON.parse(raw);
+                boxLogin.classList.add('hidden');
+                boxUser.classList.remove('hidden');
+                document.getElementById('profil-nama-user').innerText = user.nama || '-';
+                document.getElementById('profil-meta-user').innerText = `${user.nisn || ''} • ${user.kelas || ''}`;
+                const role = (user.role || 'SISWA').toUpperCase();
+                document.getElementById('badge-role-user').innerText = role;
+
+                if (role === 'ADMIN_UTAMA') {
+                    panelUtama.classList.remove('hidden');
+                    panelOsis.classList.remove('hidden');
+                } else if (role === 'ADMIN') {
+                    panelUtama.classList.add('hidden');
+                    panelOsis.classList.remove('hidden');
+                } else {
+                    panelUtama.classList.add('hidden');
+                    panelOsis.classList.add('hidden');
+                }
+            } catch (e) {
+                localStorage.removeItem('user_login');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            cekSesiUI();
+            const last = localStorage.getItem('active_section') || 'beranda';
+            showSection(last);
+        });
+    </script>
+</body>
+</html>
