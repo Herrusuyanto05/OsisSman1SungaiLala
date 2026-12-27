@@ -803,10 +803,12 @@
         });
     }
 
-    // 6. KELOLA AKUN & ROLE ADMIN
+    // 6. KELOLA AKUN & ROLE ADMIN (DENGAN PENCARIAN & FILTER ROLE)
     async function openAkunRoleModal() {
         if (!isAdmin()) return notify('Khusus Admin.', true);
-        const rows = await sbRequest('akun_osis', '?select=id,nisn,nama,kelas,role&order=nisn.asc&limit=100').catch(() => []);
+        const rows = await sbRequest('akun_osis', '?select=id,nisn,nama,kelas,role&order=nisn.asc&limit=1000').catch(() => []);
+        const allRows = Array.isArray(rows) ? rows : [];
+
         openAdminModal('Kelola Akun & Role Admin', `
             <div class="space-y-3">
                 <form id="formAkunBaru" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -822,25 +824,82 @@
                     <button type="submit" class="col-span-2 sm:col-span-5 py-2 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Akun</button>
                 </form>
 
-                <div class="space-y-1.5">
-                    ${(rows || []).map(u => `
-                        <div class="flex items-center justify-between p-2 rounded-xl border bg-white gap-2">
-                            <div class="min-w-0">
-                                <p class="font-bold truncate">${escapeHtml(u.nisn)} — ${escapeHtml(u.nama)}</p>
-                                <p class="text-[10px] text-slate-500">${escapeHtml(u.kelas || '-')} • ${escapeHtml(u.role)}</p>
-                            </div>
-                            ${isAdminUtama() ? `
-                                <select data-role-id="${u.id}" class="p-1.5 border rounded-lg text-[11px] bg-white">
-                                    <option value="SISWA" ${u.role === 'SISWA' ? 'selected' : ''}>ANGGOTA / UMUM (SISWA/GURU)</option>
-                                    <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
-                                    <option value="ADMIN_UTAMA" ${u.role === 'ADMIN_UTAMA' ? 'selected' : ''}>ADMIN_UTAMA</option>
-                                </select>
-                            ` : ''}
-                        </div>
-                    `).join('')}
+                <div class="p-2.5 rounded-xl bg-slate-50 border space-y-2">
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="cariAkunInput" type="search" placeholder="Cari NISN, Nama, atau Kelas..." class="flex-1 p-2 border rounded-lg bg-white">
+                        <select id="filterRoleAkun" class="p-2 border rounded-lg bg-white">
+                            <option value="ALL">Semua Role</option>
+                            <option value="ADMIN_UTAMA">ADMIN_UTAMA</option>
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="SISWA">SISWA</option>
+                        </select>
+                    </div>
+                    <p id="infoJumlahAkun" class="text-[10px] font-bold text-slate-600">Menampilkan ${allRows.length} akun</p>
                 </div>
+
+                <div id="daftarAkunFiltered" class="space-y-1.5"></div>
             </div>
         `);
+
+        const listEl = document.getElementById('daftarAkunFiltered');
+        const infoEl = document.getElementById('infoJumlahAkun');
+        const cariEl = document.getElementById('cariAkunInput');
+        const roleEl = document.getElementById('filterRoleAkun');
+
+        function renderFilteredAkun() {
+            const q = String(cariEl?.value || '').trim().toLowerCase();
+            const rFilter = String(roleEl?.value || 'ALL').toUpperCase();
+
+            const filtered = allRows.filter(u => {
+                const matchRole = rFilter === 'ALL' || String(u.role || '').toUpperCase() === rFilter;
+                if (!matchRole) return false;
+                if (!q) return true;
+                const hay = `${u.nisn || ''} ${u.nama || ''} ${u.kelas || ''} ${u.role || ''}`.toLowerCase();
+                return hay.includes(q);
+            });
+
+            const shown = filtered.slice(0, 120);
+            infoEl.textContent = q || rFilter !== 'ALL'
+                ? `Ditemukan ${filtered.length} akun (tampil ${shown.length})`
+                : `Total ${allRows.length} akun (tampil ${shown.length} teratas — ketik untuk cari semua)`;
+
+            listEl.innerHTML = shown.map(u => `
+                <div class="flex items-center justify-between p-2 rounded-xl border bg-white gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold truncate">${escapeHtml(u.nisn)} — ${escapeHtml(u.nama)}</p>
+                        <p class="text-[10px] text-slate-500">${escapeHtml(u.kelas || '-')} • ${escapeHtml(u.role)}</p>
+                    </div>
+                    ${isAdminUtama() ? `
+                        <select data-role-id="${u.id}" class="p-1.5 border rounded-lg text-[11px] bg-white shrink-0">
+                            <option value="SISWA" ${u.role === 'SISWA' ? 'selected' : ''}>ANGGOTA / UMUM (SISWA/GURU)</option>
+                            <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+                            <option value="ADMIN_UTAMA" ${u.role === 'ADMIN_UTAMA' ? 'selected' : ''}>ADMIN_UTAMA</option>
+                        </select>
+                    ` : ''}
+                </div>
+            `).join('') || '<p class="text-slate-500 italic text-center py-3">Akun tidak ditemukan.</p>';
+
+            listEl.querySelectorAll('[data-role-id]').forEach(sel => {
+                sel.addEventListener('change', async () => {
+                    try {
+                        await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(sel.dataset.roleId)}`, {
+                            method: 'PATCH',
+                            headers: { Prefer: 'return=representation' },
+                            body: JSON.stringify({ role: sel.value })
+                        });
+                        const target = allRows.find(x => String(x.id) === String(sel.dataset.roleId));
+                        if (target) target.role = sel.value;
+                        notify('Role diperbarui.');
+                    } catch (err) {
+                        notify(err.message, true);
+                    }
+                });
+            });
+        }
+
+        cariEl.addEventListener('input', renderFilteredAkun);
+        roleEl.addEventListener('change', renderFilteredAkun);
+        renderFilteredAkun();
 
         document.getElementById('formAkunBaru').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -863,21 +922,6 @@
             } catch (err) {
                 notify(err.message, true);
             }
-        });
-
-        document.querySelectorAll('[data-role-id]').forEach(sel => {
-            sel.addEventListener('change', async () => {
-                try {
-                    await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(sel.dataset.roleId)}`, {
-                        method: 'PATCH',
-                        headers: { Prefer: 'return=representation' },
-                        body: JSON.stringify({ role: sel.value })
-                    });
-                    notify('Role diperbarui.');
-                } catch (err) {
-                    notify(err.message, true);
-                }
-            });
         });
     }
 
@@ -908,7 +952,7 @@
             try {
                 await sbRequest('akun_osis', '', {
                     method: 'POST',
-                    headers: { Prefer: 'return=minimal' },
+                    headers: { Prefer: 'return=representation' },
                     body: JSON.stringify(rows)
                 });
                 closeAdminModal();
