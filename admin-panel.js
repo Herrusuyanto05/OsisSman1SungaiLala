@@ -269,7 +269,10 @@
                                 <p class="font-bold truncate">${escapeHtml(b.nama_bidang)}</p>
                                 <p class="text-[10px] text-slate-500 truncate">${escapeHtml(b.guru_pendamping || b.ketua_bidang || '-')}</p>
                             </div>
-                            <button type="button" data-del-bidang="${b.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" data-edit-bidang="${b.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
+                                <button type="button" data-del-bidang="${b.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                            </div>
                         </div>
                     `).join('')}
                 </div>
@@ -347,6 +350,67 @@
                 } catch (err) {
                     notify(err.message, true);
                 }
+            });
+        });
+
+        document.querySelectorAll('[data-edit-bidang]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const bidang = bidangList.find(item => String(item.id) === String(btn.dataset.editBidang));
+                if (!bidang) return;
+                openAdminModal(`Edit Bidang: ${bidang.nama_bidang || ''}`, `
+                    <form id="formEditBidang" class="space-y-2.5">
+                        <div class="grid grid-cols-3 gap-2">
+                            <input name="nama_bidang" required value="${escapeHtml(bidang.nama_bidang || '')}" placeholder="Nama Bidang" class="col-span-2 p-2 border rounded-lg bg-white font-bold">
+                            <input name="urutan" type="number" value="${escapeHtml(bidang.urutan ?? 1)}" placeholder="Urutan" class="p-2 border rounded-lg bg-white">
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">Guru Pendamping</label>
+                            <textarea name="guru_pendamping" rows="2" class="w-full p-2 border rounded-lg bg-white font-bold">${escapeHtml(bidang.guru_pendamping || '')}</textarea>
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">Koordinator</label>
+                            <input name="ketua_bidang" value="${escapeHtml(bidang.ketua_bidang || '')}" class="w-full p-2 border rounded-lg bg-white font-bold">
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">Anggota (1 per baris)</label>
+                            <textarea name="anggota" rows="4" class="w-full p-2 border rounded-lg bg-white font-bold">${escapeHtml(bidang.anggota || '')}</textarea>
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">Foto Bidang</label>
+                            ${renderSlotUpload('foto_url', 'URL Foto Bidang', bidang.foto_url || '', 'bidang')}
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" id="btnBatalEditBidang" class="flex-1 py-2 rounded-xl border font-bold bg-slate-50">Batal</button>
+                            <button type="submit" class="flex-1 py-2 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                `);
+                const editBody = document.getElementById('adminModalBody');
+                bindUploadButtons(editBody);
+                document.getElementById('btnBatalEditBidang').addEventListener('click', openStrukturBidangModal);
+                document.getElementById('formEditBidang').addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const fd = new FormData(ev.target);
+                    try {
+                        await sbRequest('bidang_osis', `?id=eq.${encodeURIComponent(bidang.id)}`, {
+                            method: 'PATCH',
+                            headers: { Prefer: 'return=representation' },
+                            body: JSON.stringify({
+                                nama_bidang: fd.get('nama_bidang')?.trim(),
+                                urutan: Number(fd.get('urutan') || 1),
+                                guru_pendamping: fd.get('guru_pendamping')?.trim() || '',
+                                ketua_bidang: fd.get('ketua_bidang')?.trim() || '',
+                                anggota: fd.get('anggota')?.trim() || '',
+                                foto_url: fd.get('foto_url')?.trim() || ''
+                            })
+                        });
+                        await syncAllFromSupabase();
+                        notify('Bidang berhasil diperbarui.');
+                        openStrukturBidangModal();
+                    } catch (err) {
+                        notify(err.message, true);
+                    }
+                });
             });
         });
     }
