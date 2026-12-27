@@ -153,39 +153,53 @@
             </div>
         </section>
 
-        <!-- ================= TAB 2: PENGURUS ================= -->
+        <!-- ================= TAB 2: PENGURUS & PROGRAM KERJA ================= -->
         <section id="page-pengurus" class="page-section space-y-4 hidden">
             <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
                 <i class="fa-solid fa-users text-stabiloBorder text-xl"></i>
                 <div>
-                    <h2 class="text-base font-extrabold text-slate-800">Daftar Pengurus & Bidang OSIS</h2>
-                    <p class="text-xs text-blue-600 font-semibold">SMAN 1 Sungai Lala</p>
+                    <h2 class="text-base font-extrabold text-slate-800">Pengurus & Program Kerja</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Daftar Bidang OSIS & Rencana Kegiatan</p>
                 </div>
             </div>
+
+            <!-- Sub-tab Pengurus -->
+            <div class="grid grid-cols-2 gap-2">
+                <button id="subtab-bidang" onclick="switchSubTabPengurus('bidang')" class="py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition">
+                    <i class="fa-solid fa-sitemap mr-1"></i> Bidang OSIS
+                </button>
+                <button id="subtab-proker-pengurus" onclick="switchSubTabPengurus('proker')" class="py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition">
+                    <i class="fa-solid fa-list-check mr-1"></i> Program Kerja
+                </button>
+            </div>
+
             <div id="container-bidang-osis" class="grid grid-cols-1 gap-3">
                 <div class="bg-white rounded-2xl p-6 border border-blue-200 text-center text-xs text-slate-500 italic">
-                    Belum ada data bidang OSIS. (Akan terhubung ke Supabase)
+                    Belum ada data bidang OSIS.
+                </div>
+            </div>
+
+            <div id="container-proker-osis" class="space-y-3 hidden">
+                <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
+                    Belum ada program kerja yang dipublikasikan.
                 </div>
             </div>
         </section>
 
-        <!-- ================= TAB 3: INFO (PENGUMUMAN, PROKER & GALERI) ================= -->
+        <!-- ================= TAB 3: INFO & GALERI ================= -->
         <section id="page-info" class="page-section space-y-4 hidden">
             <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
                 <i class="fa-solid fa-bullhorn text-stabiloBorder text-xl"></i>
                 <div>
-                    <h2 class="text-base font-extrabold text-slate-800">Info, Program Kerja & Galeri</h2>
-                    <p class="text-xs text-blue-600 font-semibold">Berita, Agenda & Dokumentasi Kegiatan OSIS</p>
+                    <h2 class="text-base font-extrabold text-slate-800">Info & Galeri</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Berita, Pengumuman & Dokumentasi Kegiatan OSIS</p>
                 </div>
             </div>
 
-            <!-- Sub-tab Switch (3 Menu) -->
-            <div class="grid grid-cols-3 gap-2">
+            <!-- Sub-tab Switch (2 Menu) -->
+            <div class="grid grid-cols-2 gap-2">
                 <button id="subtab-pengumuman" onclick="switchSubTabInfo('pengumuman')" class="py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition">
                     <i class="fa-solid fa-newspaper mr-1"></i> Info
-                </button>
-                <button id="subtab-proker" onclick="switchSubTabInfo('proker')" class="py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition">
-                    <i class="fa-solid fa-list-check mr-1"></i> Proker
                 </button>
                 <button id="subtab-galeri" onclick="switchSubTabInfo('galeri')" class="py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition">
                     <i class="fa-solid fa-images mr-1"></i> Galeri
@@ -196,13 +210,6 @@
             <div id="container-berita-osis" class="space-y-3">
                 <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
                     Belum ada pengumuman terbaru.
-                </div>
-            </div>
-
-            <!-- Sub-halaman Program Kerja -->
-            <div id="container-proker-osis" class="space-y-3 hidden">
-                <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
-                    Belum ada program kerja yang dipublikasikan.
                 </div>
             </div>
 
@@ -423,25 +430,37 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
+        function switchSubTabPengurus(tab) {
+            localStorage.setItem('active_pengurus_subtab', tab);
+            const btnBidang = document.getElementById('subtab-bidang');
+            const btnProker = document.getElementById('subtab-proker-pengurus');
+            const boxBidang = document.getElementById('container-bidang-osis');
+            const boxProker = document.getElementById('container-proker-osis');
+
+            const aktifCls = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
+            const matiCls  = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
+
+            btnBidang.className = tab === 'bidang' ? aktifCls : matiCls;
+            btnProker.className = tab === 'proker' ? aktifCls : matiCls;
+
+            boxBidang.classList.toggle('hidden', tab !== 'bidang');
+            boxProker.classList.toggle('hidden', tab !== 'proker');
+        }
+
         function switchSubTabInfo(tab) {
             localStorage.setItem('active_info_subtab', tab);
             const btnPeng = document.getElementById('subtab-pengumuman');
-            const btnProk = document.getElementById('subtab-proker');
             const btnGal  = document.getElementById('subtab-galeri');
-
             const boxPeng = document.getElementById('container-berita-osis');
-            const boxProk = document.getElementById('container-proker-osis');
             const boxGal  = document.getElementById('container-galeri-osis');
 
             const aktifCls = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
             const matiCls  = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
 
             btnPeng.className = tab === 'pengumuman' ? aktifCls : matiCls;
-            btnProk.className = tab === 'proker' ? aktifCls : matiCls;
             btnGal.className  = tab === 'galeri' ? aktifCls : matiCls;
 
             boxPeng.classList.toggle('hidden', tab !== 'pengumuman');
-            boxProk.classList.toggle('hidden', tab !== 'proker');
             boxGal.classList.toggle('hidden', tab !== 'galeri');
         }
 
@@ -561,8 +580,10 @@
         document.addEventListener('DOMContentLoaded', () => {
             cekSesiUI();
             renderGaleriItems([]);
-            const lastSub = localStorage.getItem('active_info_subtab') || 'pengumuman';
-            switchSubTabInfo(lastSub);
+            const lastPengurusSub = localStorage.getItem('active_pengurus_subtab') || 'bidang';
+            switchSubTabPengurus(lastPengurusSub);
+            const lastInfoSub = localStorage.getItem('active_info_subtab') || 'pengumuman';
+            switchSubTabInfo(lastInfoSub);
             const last = localStorage.getItem('active_section') || 'beranda';
             showSection(last);
         });
