@@ -1,7 +1,7 @@
 const PORTAL_CONFIG = {
     supabaseUrl: 'https://njsrrfafjqghzahydikl.supabase.co',
     supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qc3JyZmFmanFnaHphaHlkaWtsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNTIwNTgsImV4cCI6MjExMzkyODA1OH0.0UYceamG9yJxqUMDiCDmKTYG_iilArZtewcQ5hvhbyY',
-    appsScriptUploadUrl: 'https://script.google.com/macros/s/YOUR-DEPLOYMENT-ID/exec',
+    appsScriptUploadUrl: 'https://script.google.com/macros/s/LINK_APPS_SCRIPT_LAMAMU/exec',
     cacheKey: 'osis_sman1_sungailala_cache_v1'
 };
 
@@ -338,8 +338,13 @@ function compressImageToBase64(file, maxWidth = 1280, quality = 0.78) {
 }
 
 async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri') {
+    const endpoint = String(PORTAL_CONFIG.appsScriptUploadUrl || '').trim();
+    if (!endpoint || endpoint.includes('LINK_APPS_SCRIPT_LAMAMU') || endpoint.includes('YOUR-DEPLOYMENT-ID')) {
+        throw new Error('appsScriptUploadUrl belum diisi di PORTAL_CONFIG (script.js).');
+    }
+
     const compressed = await compressImageToBase64(file);
-    const res = await fetch(PORTAL_CONFIG.appsScriptUploadUrl, {
+    const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
@@ -351,12 +356,14 @@ async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri') {
         })
     });
     const data = await res.json();
-    if (!data || !data.file_id) {
-        throw new Error(data?.message || 'Upload ke Google Drive gagal');
+    const fileId = data?.file_id || data?.fileId || data?.id || '';
+    const fotoUrl = data?.foto_url || data?.url || (fileId ? driveThumbUrl(fileId, 'w1000') : '');
+    if (!data || (!fileId && !fotoUrl)) {
+        throw new Error(data?.message || data?.error || 'Upload ke Google Drive gagal');
     }
     return {
-        file_id: data.file_id,
-        foto_url: driveThumbUrl(data.file_id, 'w1000')
+        file_id: fileId,
+        foto_url: fotoUrl
     };
 }
 
