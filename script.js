@@ -85,6 +85,53 @@ function formatNamaStrukturHtml(rawText) {
     `;
 }
 
+function parseNumberedList(rawText) {
+    const cleaned = String(rawText || '')
+        .replace(/^["'“”]+|["'“”]+$/g, '')
+        .trim();
+    if (!cleaned) return [];
+
+    const withBreaks = cleaned
+        .replace(/\s*\/\s*/g, '\n')
+        .replace(/\s+(?=\d+\.\s*)/g, '\n');
+
+    const lines = withBreaks
+        .split(/\r?\n/)
+        .map(s => s.replace(/^["'“”]+|["'“”]+$/g, '').trim())
+        .filter(Boolean);
+
+    const expanded = [];
+    lines.forEach((line) => {
+        if (!/^\d+\./.test(line) && /\s+&\s+/.test(line)) {
+            line.split(/\s+&\s+/).forEach(part => {
+                const t = part.trim();
+                if (t) expanded.push(t);
+            });
+        } else {
+            expanded.push(line);
+        }
+    });
+
+    return expanded.map((item, idx) => {
+        const m = item.match(/^(\d+)\.\s*(.+)$/);
+        return {
+            no: m ? `${m[1]}.` : `${idx + 1}.`,
+            text: m ? m[2].trim() : item
+        };
+    });
+}
+
+function formatNumberedHtml(rawText, itemClass = 'list-bernomor-item', noClass = 'list-bernomor-no', textClass = 'list-bernomor-teks') {
+    const items = parseNumberedList(rawText);
+    if (!items.length) return '';
+    return items.map(it => `
+        <div class="${itemClass}">
+            <span class="${noClass}">${escapeHtml(it.no)}</span>
+            <span class="${textClass}">${escapeHtml(it.text)}</span>
+        </div>
+    `).join('');
+}
+
 function applyBadgeHijauStruktur() {
     ['sekretaris', 'bendahara'].forEach((role) => {
         const namaEl = document.getElementById(`nama-${role}`);
@@ -208,8 +255,15 @@ function renderProfil(data) {
 
     const visiEl = document.getElementById('text-visi');
     const misiEl = document.getElementById('text-misi');
-    if (visiEl) visiEl.textContent = data.visi || 'Belum ada visi yang diatur.';
-    if (misiEl) misiEl.textContent = data.misi || 'Belum ada misi yang diatur.';
+    if (visiEl) {
+        visiEl.textContent = String(data.visi || 'Belum ada visi yang diatur.')
+            .replace(/^["'“”]+|["'“”]+$/g, '')
+            .trim();
+    }
+    if (misiEl) {
+        const misiHtml = formatNumberedHtml(data.misi, 'misi-item', 'misi-no', 'misi-teks');
+        misiEl.innerHTML = misiHtml || 'Belum ada misi yang diatur.';
+    }
 
     const kontakEl = document.getElementById('container-kontak-osis');
     if (kontakEl && data.kontak_json) {
@@ -240,10 +294,21 @@ function renderBidang(items = []) {
                     <img src="${thumb}" data-full="${full}" onclick="bukaLightbox(this.dataset.full || this.src)"
                          class="w-20 h-24 rounded-xl object-cover object-top shrink-0 cursor-zoom-in border border-blue-200" loading="lazy">
                 ` : ''}
-                <div class="space-y-1 min-w-0">
+                <div class="space-y-1.5 min-w-0 flex-1">
                     <h3 class="text-xs font-extrabold text-blue-950">${escapeHtml(b.nama_bidang || 'Bidang OSIS')}</h3>
-                    ${b.ketua_bidang ? `<p class="text-[11px] font-bold text-slate-700">Ketua: ${escapeHtml(b.ketua_bidang)}</p>` : ''}
-                    ${b.anggota ? `<p class="text-[10px] text-slate-600 whitespace-pre-line">${escapeHtml(b.anggota)}</p>` : ''}
+                    ${b.guru_pendamping ? `<p class="text-[11px] font-bold text-lime-800">Guru Pendamping: ${escapeHtml(b.guru_pendamping)}</p>` : ''}
+                    ${b.ketua_bidang ? `
+                        <div class="text-[11px] font-bold text-slate-800">
+                            <span class="block text-[10px] text-slate-500 mb-0.5">Koordinator:</span>
+                            ${formatNumberedHtml(b.ketua_bidang)}
+                        </div>
+                    ` : ''}
+                    ${b.anggota ? `
+                        <div class="text-[10px] text-slate-700">
+                            <span class="block text-[10px] text-slate-500 mb-0.5">Anggota:</span>
+                            ${formatNumberedHtml(b.anggota)}
+                        </div>
+                    ` : ''}
                 </div>
             </div>
         `;
