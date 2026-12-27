@@ -149,6 +149,21 @@
                 : (profil.kontak_json || {});
         } catch (_) {}
 
+        const pengurus = kontak.pengurus || {};
+        const renderPengurusBlock = (key, label, fallbackNama) => {
+            const item = pengurus[key] || {};
+            return `
+                <div class="p-2.5 rounded-xl bg-slate-50 border space-y-1.5">
+                    <p class="text-[11px] font-black text-blue-950">${escapeHtml(label)}</p>
+                    <input name="pengurus_${key}_nama" value="${escapeHtml(item.nama || fallbackNama || '')}" placeholder="Nama ${escapeHtml(label)}" class="w-full p-2 border rounded-lg bg-white">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input name="pengurus_${key}_wa" value="${escapeHtml(item.wa || '')}" placeholder="No. WA (08xx / 628xx)" class="p-2 border rounded-lg bg-white">
+                        <input name="pengurus_${key}_ig" value="${escapeHtml(item.ig || '')}" placeholder="Username / URL IG" class="p-2 border rounded-lg bg-white">
+                    </div>
+                </div>
+            `;
+        };
+
         openAdminModal('Atur Profil & Kontak OSIS', `
             <form id="formProfilKontak" class="space-y-3">
                 <div>
@@ -159,20 +174,37 @@
                     <label class="font-bold block mb-1">Misi OSIS</label>
                     <textarea name="misi" rows="4" class="w-full p-2.5 border rounded-xl bg-white">${escapeHtml(profil.misi || '')}</textarea>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <div>
-                        <label class="font-bold block mb-1">Instagram</label>
-                        <input name="ig" value="${escapeHtml(kontak.ig || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="@osis_sman1">
-                    </div>
-                    <div>
-                        <label class="font-bold block mb-1">WhatsApp</label>
-                        <input name="wa" value="${escapeHtml(kontak.wa || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="08xx...">
-                    </div>
-                    <div>
-                        <label class="font-bold block mb-1">Email</label>
-                        <input name="email" value="${escapeHtml(kontak.email || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="osis@sch.id">
+
+                <div class="space-y-2">
+                    <p class="font-black text-blue-950">Akun Resmi OSIS</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="font-bold block mb-1">Instagram Resmi</label>
+                            <input name="ig" value="${escapeHtml(kontak.ig || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="@osis_sman1 atau URL">
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">TikTok Resmi</label>
+                            <input name="tiktok" value="${escapeHtml(kontak.tiktok || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="@osis_sman1 atau URL">
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">WhatsApp Resmi</label>
+                            <input name="wa" value="${escapeHtml(kontak.wa || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="08xx / 628xx">
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">Email</label>
+                            <input name="email" value="${escapeHtml(kontak.email || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="osis@sch.id">
+                        </div>
                     </div>
                 </div>
+
+                <div class="space-y-2">
+                    <p class="font-black text-blue-950">Kontak Pengurus Inti</p>
+                    ${renderPengurusBlock('pembina', 'Pembina', profil.nama_pembina)}
+                    ${renderPengurusBlock('ketua', 'Ketua OSIS', profil.nama_ketua)}
+                    ${renderPengurusBlock('wakil1', 'Wakil Ketua 1', profil.nama_wakil1)}
+                    ${renderPengurusBlock('wakil2', 'Wakil Ketua 2', profil.nama_wakil2)}
+                </div>
+
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Profil & Kontak</button>
             </form>
         `);
@@ -185,8 +217,31 @@
                 misi: fd.get('misi')?.trim() || '',
                 kontak_json: {
                     ig: fd.get('ig')?.trim() || '',
+                    tiktok: fd.get('tiktok')?.trim() || '',
                     wa: fd.get('wa')?.trim() || '',
-                    email: fd.get('email')?.trim() || ''
+                    email: fd.get('email')?.trim() || '',
+                    pengurus: {
+                        pembina: {
+                            nama: fd.get('pengurus_pembina_nama')?.trim() || '',
+                            wa: fd.get('pengurus_pembina_wa')?.trim() || '',
+                            ig: fd.get('pengurus_pembina_ig')?.trim() || ''
+                        },
+                        ketua: {
+                            nama: fd.get('pengurus_ketua_nama')?.trim() || '',
+                            wa: fd.get('pengurus_ketua_wa')?.trim() || '',
+                            ig: fd.get('pengurus_ketua_ig')?.trim() || ''
+                        },
+                        wakil1: {
+                            nama: fd.get('pengurus_wakil1_nama')?.trim() || '',
+                            wa: fd.get('pengurus_wakil1_wa')?.trim() || '',
+                            ig: fd.get('pengurus_wakil1_ig')?.trim() || ''
+                        },
+                        wakil2: {
+                            nama: fd.get('pengurus_wakil2_nama')?.trim() || '',
+                            wa: fd.get('pengurus_wakil2_wa')?.trim() || '',
+                            ig: fd.get('pengurus_wakil2_ig')?.trim() || ''
+                        }
+                    }
                 }
             };
             try {
