@@ -803,7 +803,7 @@
         });
     }
 
-    // 6. KELOLA AKUN & ROLE ADMIN (DENGAN PENCARIAN & FILTER ROLE)
+    // 6. KELOLA AKUN & ROLE ADMIN (NAMA UTAMA, ROLE RINGKAS)
     async function openAkunRoleModal() {
         if (!isAdmin()) return notify('Khusus Admin.', true);
         const rows = await sbRequest('akun_osis', '?select=id,nisn,nama,kelas,role&order=nisn.asc&limit=1000').catch(() => []);
@@ -817,7 +817,7 @@
                     <input name="kelas" placeholder="Kelas" class="p-2 border rounded-lg bg-white">
                     <input name="password" required placeholder="Password" class="p-2 border rounded-lg bg-white">
                     <select name="role" class="p-2 border rounded-lg bg-white">
-                        <option value="SISWA">ANGGOTA / UMUM (SISWA/GURU)</option>
+                        <option value="SISWA">SISWA</option>
                         <option value="ADMIN">ADMIN</option>
                         ${isAdminUtama() ? '<option value="ADMIN_UTAMA">ADMIN_UTAMA</option>' : ''}
                     </select>
@@ -864,18 +864,18 @@
                 : `Total ${allRows.length} akun (tampil ${shown.length} teratas — ketik untuk cari semua)`;
 
             listEl.innerHTML = shown.map(u => `
-                <div class="flex items-center justify-between p-2 rounded-xl border bg-white gap-2">
-                    <div class="min-w-0">
-                        <p class="font-bold truncate">${escapeHtml(u.nisn)} — ${escapeHtml(u.nama)}</p>
-                        <p class="text-[10px] text-slate-500">${escapeHtml(u.kelas || '-')} • ${escapeHtml(u.role)}</p>
+                <div class="flex items-center justify-between p-2.5 rounded-xl border bg-white gap-2">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-black text-blue-950 truncate">${escapeHtml(u.nama || '-')}</p>
+                        <p class="text-[10px] text-slate-500 truncate">${escapeHtml(u.nisn || '-')} • ${escapeHtml(u.kelas || '-')}</p>
                     </div>
                     ${isAdminUtama() ? `
-                        <select data-role-id="${u.id}" class="p-1.5 border rounded-lg text-[11px] bg-white shrink-0">
-                            <option value="SISWA" ${u.role === 'SISWA' ? 'selected' : ''}>ANGGOTA / UMUM (SISWA/GURU)</option>
+                        <select data-role-id="${u.id}" class="p-1.5 border rounded-lg text-[11px] font-bold bg-white w-24 sm:w-32 shrink-0">
+                            <option value="SISWA" ${u.role === 'SISWA' ? 'selected' : ''}>SISWA</option>
                             <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
                             <option value="ADMIN_UTAMA" ${u.role === 'ADMIN_UTAMA' ? 'selected' : ''}>ADMIN_UTAMA</option>
                         </select>
-                    ` : ''}
+                    ` : `<span class="text-[10px] font-bold text-slate-500 shrink-0">${escapeHtml(u.role || '')}</span>`}
                 </div>
             `).join('') || '<p class="text-slate-500 italic text-center py-3">Akun tidak ditemukan.</p>';
 
