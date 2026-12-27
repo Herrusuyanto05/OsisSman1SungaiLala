@@ -853,9 +853,9 @@
                 role: String(fd.get('role') || 'SISWA').toUpperCase()
             }];
             try {
-                await sbRequest('akun_osis', '?on_conflict=nisn', {
+                await sbRequest('akun_osis', '', {
                     method: 'POST',
-                    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+                    headers: { Prefer: 'return=representation' },
                     body: JSON.stringify(payload)
                 });
                 notify('Akun tersimpan.');
@@ -906,9 +906,9 @@
             }).filter(Boolean);
             if (!rows.length) return notify('Tidak ada baris valid.', true);
             try {
-                await sbRequest('akun_osis', '?on_conflict=nisn', {
+                await sbRequest('akun_osis', '', {
                     method: 'POST',
-                    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+                    headers: { Prefer: 'return=minimal' },
                     body: JSON.stringify(rows)
                 });
                 closeAdminModal();
