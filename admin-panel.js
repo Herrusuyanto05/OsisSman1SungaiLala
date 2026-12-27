@@ -54,13 +54,62 @@
             .filter(Boolean);
     }
 
+    function ensureAppsScriptConfigured() {
+        if (!PORTAL_CONFIG.appsScriptUploadUrl || PORTAL_CONFIG.appsScriptUploadUrl.includes('YOUR-DEPLOYMENT-ID')) {
+            throw new Error('appsScriptUploadUrl belum diisi di PORTAL_CONFIG (script.js).');
+        }
+    }
+
+    function pickAndUploadToInput(inputEl, folderType, btnEl, returnMode = 'url') {
+        if (!inputEl) return;
+        const picker = document.createElement('input');
+        picker.type = 'file';
+        picker.accept = 'image/*';
+        picker.onchange = async () => {
+            const file = picker.files?.[0];
+            if (!file) return;
+            const prevText = btnEl ? btnEl.textContent : '';
+            try {
+                ensureAppsScriptConfigured();
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.textContent = 'Upload...';
+                }
+                const uploaded = await uploadFotoKeDriveViaAppsScript(file, folderType);
+                inputEl.value = returnMode === 'id'
+                    ? uploaded.file_id
+                    : (uploaded.foto_url || driveThumbUrl(uploaded.file_id, 'w1000'));
+                inputEl.dispatchEvent(new Event('change'));
+                notify('Foto terupload ke Drive & URL terisi otomatis.');
+            } catch (err) {
+                notify(err.message, true);
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = prevText || 'Upload';
+                }
+            }
+        };
+        picker.click();
+    }
+
+    function bindUploadButtons(container) {
+        container.querySelectorAll('[data-upload-target]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetName = btn.dataset.uploadTarget;
+                const folder = btn.dataset.uploadFolder || 'struktur';
+                const mode = btn.dataset.uploadMode || 'url';
+                const inputEl = container.querySelector(`[name="${targetName}"]`);
+                pickAndUploadToInput(inputEl, folder, btn, mode);
+            });
+        });
+    }
+
     async function maybeUploadPhoto(fileInputId, folderType = 'galeri') {
         const input = document.getElementById(fileInputId);
         const file = input?.files?.[0];
         if (!file) return null;
-        if (!PORTAL_CONFIG.appsScriptUploadUrl || PORTAL_CONFIG.appsScriptUploadUrl.includes('YOUR-DEPLOYMENT-ID')) {
-            throw new Error('appsScriptUploadUrl belum diisi di PORTAL_CONFIG.');
-        }
+        ensureAppsScriptConfigured();
         return uploadFotoKeDriveViaAppsScript(file, folderType);
     }
 
@@ -142,27 +191,39 @@
         });
     }
 
-    // 2. LOGO, STRUKTUR & BIDANG OSIS
+    // 2. LOGO, STRUKTUR & BIDANG OSIS (SEMUA SLOT ADA UPLOAD DRIVE -> URL)
     async function openStrukturBidangModal() {
         if (!isAdminUtama()) return notify('Khusus Admin Utama.', true);
         const profil = PortalState.cache.profil || {};
         const bidangList = PortalState.cache.bidang || [];
 
+        const renderSlotUpload = (name, label, value, folder = 'struktur') => `
+            <div class="space-y-1">
+                <div class="flex gap-1.5">
+                    <input name="${name}" value="${escapeHtml(value || '')}" placeholder="${label}" class="flex-1 min-w-0 p-2 border rounded-lg bg-white">
+                    <button type="button" data-upload-target="${name}" data-upload-folder="${folder}" data-upload-mode="url"
+                        class="px-2.5 py-1.5 rounded-lg bg-stabilo text-blue-950 font-black shrink-0">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Upload
+                    </button>
+                </div>
+            </div>
+        `;
+
         openAdminModal('Logo, Struktur Inti & Bidang OSIS', `
             <div class="space-y-4">
                 <form id="formStrukturInti" class="p-3 rounded-xl bg-slate-50 border space-y-2.5">
-                    <p class="font-black text-blue-950">Struktur Inti & Logo (ID/URL Drive atau Upload)</p>
-                    <div class="grid grid-cols-2 gap-2">
-                        <input name="logo_sekolah" value="${escapeHtml(profil.logo_sekolah || '')}" placeholder="Logo Sekolah (Drive ID/URL)" class="p-2 border rounded-lg bg-white">
-                        <input name="logo_osis" value="${escapeHtml(profil.logo_osis || '')}" placeholder="Logo OSIS (Drive ID/URL)" class="p-2 border rounded-lg bg-white">
+                    <p class="font-black text-blue-950">Logo & Struktur Inti (Upload ke Drive -> Otomatis URL)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${renderSlotUpload('logo_sekolah', 'URL Logo Sekolah', profil.logo_sekolah, 'logo')}
+                        ${renderSlotUpload('logo_osis', 'URL Logo OSIS', profil.logo_osis, 'logo')}
                     </div>
                     ${['pembina', 'ketua', 'wakil1', 'wakil2', 'sekretaris', 'bendahara'].map(r => `
-                        <div class="grid grid-cols-2 gap-2">
-                            <input name="nama_${r}" value="${escapeHtml(profil['nama_' + r] || '')}" placeholder="Nama ${r}" class="p-2 border rounded-lg bg-white">
-                            <input name="foto_${r}" value="${escapeHtml(profil['foto_' + r] || '')}" placeholder="Foto ${r} (Drive ID/URL)" class="p-2 border rounded-lg bg-white">
+                        <div class="p-2 rounded-lg bg-white border space-y-1.5">
+                            <input name="nama_${r}" value="${escapeHtml(profil['nama_' + r] || '')}" placeholder="Nama ${r}" class="w-full p-2 border rounded-lg">
+                            ${renderSlotUpload('foto_' + r, 'URL Foto ' + r, profil['foto_' + r], 'struktur')}
                         </div>
                     `).join('')}
-                    <button type="submit" class="w-full py-2 rounded-xl bg-blue-600 text-white font-bold">Simpan Struktur Inti</button>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold">Simpan Struktur Inti</button>
                 </form>
 
                 <form id="formBidangBaru" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2">
@@ -173,8 +234,7 @@
                     </div>
                     <input name="ketua_bidang" placeholder="Ketua Bidang" class="w-full p-2 border rounded-lg bg-white">
                     <textarea name="anggota" rows="2" placeholder="Daftar anggota (1 per baris)" class="w-full p-2 border rounded-lg bg-white"></textarea>
-                    <input name="foto_url" placeholder="Foto Bidang (Drive ID/URL)" class="w-full p-2 border rounded-lg bg-white">
-                    <input id="fileBidang" type="file" accept="image/*" class="w-full text-[11px]">
+                    ${renderSlotUpload('foto_url', 'URL Foto Bidang', '', 'bidang')}
                     <button type="submit" class="w-full py-2 rounded-xl bg-stabilo text-blue-950 font-black">Tambah Bidang</button>
                 </form>
 
@@ -192,6 +252,9 @@
                 </div>
             </div>
         `);
+
+        const bodyEl = document.getElementById('adminModalBody');
+        bindUploadButtons(bodyEl);
 
         document.getElementById('formStrukturInti').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -223,13 +286,12 @@
             e.preventDefault();
             const fd = new FormData(e.target);
             try {
-                const uploaded = await maybeUploadPhoto('fileBidang', 'bidang').catch(() => null);
                 const payload = [{
                     nama_bidang: fd.get('nama_bidang')?.trim(),
                     urutan: Number(fd.get('urutan') || 1),
                     ketua_bidang: fd.get('ketua_bidang')?.trim() || '',
                     anggota: fd.get('anggota')?.trim() || '',
-                    foto_url: uploaded?.file_id || fd.get('foto_url')?.trim() || ''
+                    foto_url: fd.get('foto_url')?.trim() || ''
                 }];
                 await sbRequest('bidang_osis', '', {
                     method: 'POST',
@@ -270,8 +332,13 @@
                     <input name="judul" required placeholder="Judul pengumuman" class="w-full p-2 border rounded-lg bg-white">
                     <input name="tanggal" type="date" value="${new Date().toISOString().slice(0, 10)}" class="w-full p-2 border rounded-lg bg-white">
                     <textarea name="isi" rows="3" required placeholder="Isi pengumuman" class="w-full p-2 border rounded-lg bg-white"></textarea>
-                    <input name="foto_url" placeholder="Foto / Drive ID (opsional)" class="w-full p-2 border rounded-lg bg-white">
-                    <input id="filePengumuman" type="file" accept="image/*" class="w-full text-[11px]">
+                    <div class="flex gap-1.5">
+                        <input name="foto_url" placeholder="URL Foto (opsional)" class="flex-1 min-w-0 p-2 border rounded-lg bg-white">
+                        <button type="button" data-upload-target="foto_url" data-upload-folder="pengumuman" data-upload-mode="url"
+                            class="px-2.5 py-1.5 rounded-lg bg-stabilo text-blue-950 font-black shrink-0">
+                            <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Upload
+                        </button>
+                    </div>
                     <button type="submit" class="w-full py-2 rounded-xl bg-stabilo text-blue-950 font-black">Publikasikan Pengumuman</button>
                 </form>
 
@@ -312,11 +379,13 @@
             </div>
         `);
 
+        const bodyEl = document.getElementById('adminModalBody');
+        bindUploadButtons(bodyEl);
+
         document.getElementById('formPengumuman').addEventListener('submit', async (e) => {
             e.preventDefault();
             const fd = new FormData(e.target);
             try {
-                const uploaded = await maybeUploadPhoto('filePengumuman', 'pengumuman').catch(() => null);
                 await sbRequest('pengumuman_osis', '', {
                     method: 'POST',
                     headers: { Prefer: 'return=representation' },
@@ -324,7 +393,7 @@
                         judul: fd.get('judul')?.trim(),
                         tanggal: fd.get('tanggal') || new Date().toISOString().slice(0, 10),
                         isi: fd.get('isi')?.trim(),
-                        foto_url: uploaded?.foto_url || fd.get('foto_url')?.trim() || ''
+                        foto_url: fd.get('foto_url')?.trim() || ''
                     }])
                 });
                 await syncAllFromSupabase();
