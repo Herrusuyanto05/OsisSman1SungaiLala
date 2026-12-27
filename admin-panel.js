@@ -1,0 +1,589 @@
+(function () {
+    const ADMIN_ROLES = ['ADMIN', 'ADMIN_UTAMA'];
+    let adminModalEl = null;
+
+    function isAdmin() {
+        return !!(PortalState.user && ADMIN_ROLES.includes(String(PortalState.user.role || '').toUpperCase()));
+    }
+
+    function isAdminUtama() {
+        return !!(PortalState.user && String(PortalState.user.role || '').toUpperCase() === 'ADMIN_UTAMA');
+    }
+
+    function ensureModal() {
+        if (adminModalEl) return adminModalEl;
+        adminModalEl = document.createElement('div');
+        adminModalEl.id = 'adminActionModal';
+        adminModalEl.className = 'fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-2 sm:p-4';
+        adminModalEl.innerHTML = `
+            <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl border-2 border-stabiloBorder shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+                <div class="px-4 py-3 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between gap-2">
+                    <h3 id="adminModalTitle" class="text-sm font-black text-blue-950">Panel Admin</h3>
+                    <button type="button" id="adminModalCloseBtn" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="adminModalBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+            </div>
+        `;
+        adminModalEl.addEventListener('click', closeAdminModal);
+        document.body.appendChild(adminModalEl);
+        document.getElementById('adminModalCloseBtn').addEventListener('click', closeAdminModal);
+        return adminModalEl;
+    }
+
+    function openAdminModal(title, html) {
+        const modal = ensureModal();
+        document.getElementById('adminModalTitle').textContent = title;
+        document.getElementById('adminModalBody').innerHTML = html;
+        modal.classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+        if (adminModalEl) adminModalEl.classList.add('hidden');
+    }
+
+    function notify(msg, isErr = false) {
+        alert((isErr ? 'Gagal: ' : '') + msg);
+    }
+
+    function parseCellList(raw) {
+        return String(raw || '')
+            .split(/\r?\n/)
+            .map(s => s.trim())
+            .filter(Boolean);
+    }
+
+    async function maybeUploadPhoto(fileInputId, folderType = 'galeri') {
+        const input = document.getElementById(fileInputId);
+        const file = input?.files?.[0];
+        if (!file) return null;
+        if (!PORTAL_CONFIG.appsScriptUploadUrl || PORTAL_CONFIG.appsScriptUploadUrl.includes('YOUR-DEPLOYMENT-ID')) {
+            throw new Error('appsScriptUploadUrl belum diisi di PORTAL_CONFIG.');
+        }
+        return uploadFotoKeDriveViaAppsScript(file, folderType);
+    }
+
+    // 1. ATUR PROFIL & KONTAK OSIS
+    async function openProfilKontakModal() {
+        if (!isAdminUtama()) return notify('Khusus Admin Utama.', true);
+        let profil = PortalState.cache.profil;
+        if (!profil) {
+            const rows = await sbRequest('profil_osis', '?select=*&limit=1').catch(() => []);
+            profil = rows?.[0] || {};
+        }
+        let kontak = {};
+        try {
+            kontak = typeof profil.kontak_json === 'string'
+                ? JSON.parse(profil.kontak_json)
+                : (profil.kontak_json || {});
+        } catch (_) {}
+
+        openAdminModal('Atur Profil & Kontak OSIS', `
+            <form id="formProfilKontak" class="space-y-3">
+                <div>
+                    <label class="font-bold block mb-1">Visi OSIS</label>
+                    <textarea name="visi" rows="2" class="w-full p-2.5 border rounded-xl">${escapeHtml(profil.visi || '')}</textarea>
+                </div>
+                <div>
+                    <label class="font-bold block mb-1">Misi OSIS</label>
+                    <textarea name="misi" rows="4" class="w-full p-2.5 border rounded-xl">${escapeHtml(profil.misi || '')}</textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                        <label class="font-bold block mb-1">Instagram</label>
+                        <input name="ig" value="${escapeHtml(kontak.ig || '')}" class="w-full p-2 border rounded-xl" placeholder="@osis_sman1">
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">WhatsApp</label>
+                        <input name="wa" value="${escapeHtml(kontak.wa || '')}" class="w-full p-2 border rounded-xl" placeholder="08xx...">
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">Email</label>
+                        <input name="email" value="${escapeHtml(kontak.email || '')}" class="w-full p-2 border rounded-xl" placeholder="osis@sch.id">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Profil & Kontak</button>
+            </form>
+        `);
+
+        document.getElementById('formProfilKontak').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const payload = {
+                visi: fd.get('visi')?.trim() || '',
+                misi: fd.get('misi')?.trim() || '',
+                kontak_json: {
+                    ig: fd.get('ig')?.trim() || '',
+                    wa: fd.get('wa')?.trim() || '',
+                    email: fd.get('email')?.trim() || ''
+                }
+            };
+            try {
+                if (profil?.id) {
+                    await sbRequest('profil_osis', `?id=eq.${encodeURIComponent(profil.id)}`, {
+                        method: 'PATCH',
+                        headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify(payload)
+                    });
+                } else {
+                    await sbRequest('profil_osis', '', {
+                        method: 'POST',
+                        headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify([payload])
+                    });
+                }
+                await syncAllFromSupabase();
+                closeAdminModal();
+                notify('Profil & kontak berhasil disimpan.');
+            } catch (err) {
+                notify(err.message, true);
+            }
+        });
+    }
+
+    // 2. LOGO, STRUKTUR & BIDANG OSIS
+    async function openStrukturBidangModal() {
+        if (!isAdminUtama()) return notify('Khusus Admin Utama.', true);
+        const profil = PortalState.cache.profil || {};
+        const bidangList = PortalState.cache.bidang || [];
+
+        openAdminModal('Logo, Struktur Inti & Bidang OSIS', `
+            <div class="space-y-4">
+                <form id="formStrukturInti" class="p-3 rounded-xl bg-slate-50 border space-y-2.5">
+                    <p class="font-black text-blue-950">Struktur Inti & Logo (ID/URL Drive atau Upload)</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input name="logo_sekolah" value="${escapeHtml(profil.logo_sekolah || '')}" placeholder="Logo Sekolah (Drive ID/URL)" class="p-2 border rounded-lg bg-white">
+                        <input name="logo_osis" value="${escapeHtml(profil.logo_osis || '')}" placeholder="Logo OSIS (Drive ID/URL)" class="p-2 border rounded-lg bg-white">
+                    </div>
+                    ${['pembina', 'ketua', 'wakil1', 'wakil2', 'sekretaris', 'bendahara'].map(r => `
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="nama_${r}" value="${escapeHtml(profil['nama_' + r] || '')}" placeholder="Nama ${r}" class="p-2 border rounded-lg bg-white">
+                            <input name="foto_${r}" value="${escapeHtml(profil['foto_' + r] || '')}" placeholder="Foto ${r} (Drive ID/URL)" class="p-2 border rounded-lg bg-white">
+                        </div>
+                    `).join('')}
+                    <button type="submit" class="w-full py-2 rounded-xl bg-blue-600 text-white font-bold">Simpan Struktur Inti</button>
+                </form>
+
+                <form id="formBidangBaru" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2">
+                    <p class="font-black text-blue-950">Tambah Bidang OSIS</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input name="nama_bidang" required placeholder="Nama Bidang" class="col-span-2 p-2 border rounded-lg bg-white">
+                        <input name="urutan" type="number" value="${bidangList.length + 1}" placeholder="Urutan" class="p-2 border rounded-lg bg-white">
+                    </div>
+                    <input name="ketua_bidang" placeholder="Ketua Bidang" class="w-full p-2 border rounded-lg bg-white">
+                    <textarea name="anggota" rows="2" placeholder="Daftar anggota (1 per baris)" class="w-full p-2 border rounded-lg bg-white"></textarea>
+                    <input name="foto_url" placeholder="Foto Bidang (Drive ID/URL)" class="w-full p-2 border rounded-lg bg-white">
+                    <input id="fileBidang" type="file" accept="image/*" class="w-full text-[11px]">
+                    <button type="submit" class="w-full py-2 rounded-xl bg-stabilo text-blue-950 font-black">Tambah Bidang</button>
+                </form>
+
+                <div class="space-y-1.5">
+                    <p class="font-black text-slate-800">Daftar Bidang Tersimpan (${bidangList.length})</p>
+                    ${bidangList.map(b => `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl border bg-white gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold truncate">${escapeHtml(b.nama_bidang)}</p>
+                                <p class="text-[10px] text-slate-500 truncate">${escapeHtml(b.ketua_bidang || '-')}</p>
+                            </div>
+                            <button type="button" data-del-bidang="${b.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `);
+
+        document.getElementById('formStrukturInti').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const payload = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v || '').trim()]));
+            try {
+                if (profil?.id) {
+                    await sbRequest('profil_osis', `?id=eq.${encodeURIComponent(profil.id)}`, {
+                        method: 'PATCH',
+                        headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify(payload)
+                    });
+                } else {
+                    await sbRequest('profil_osis', '', {
+                        method: 'POST',
+                        headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify([payload])
+                    });
+                }
+                await syncAllFromSupabase();
+                closeAdminModal();
+                notify('Struktur inti berhasil disimpan.');
+            } catch (err) {
+                notify(err.message, true);
+            }
+        });
+
+        document.getElementById('formBidangBaru').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            try {
+                const uploaded = await maybeUploadPhoto('fileBidang', 'bidang').catch(() => null);
+                const payload = [{
+                    nama_bidang: fd.get('nama_bidang')?.trim(),
+                    urutan: Number(fd.get('urutan') || 1),
+                    ketua_bidang: fd.get('ketua_bidang')?.trim() || '',
+                    anggota: fd.get('anggota')?.trim() || '',
+                    foto_url: uploaded?.file_id || fd.get('foto_url')?.trim() || ''
+                }];
+                await sbRequest('bidang_osis', '', {
+                    method: 'POST',
+                    headers: { Prefer: 'return=representation' },
+                    body: JSON.stringify(payload)
+                });
+                await syncAllFromSupabase();
+                openStrukturBidangModal();
+            } catch (err) {
+                notify(err.message, true);
+            }
+        });
+
+        document.querySelectorAll('[data-del-bidang]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('Hapus bidang ini?')) return;
+                try {
+                    await sbRequest('bidang_osis', `?id=eq.${encodeURIComponent(btn.dataset.delBidang)}`, { method: 'DELETE' });
+                    await syncAllFromSupabase();
+                    openStrukturBidangModal();
+                } catch (err) {
+                    notify(err.message, true);
+                }
+            });
+        });
+    }
+
+    // 3. PENGUMUMAN & PROKER
+    async function openPengumumanModal() {
+        if (!isAdmin()) return notify('Khusus Admin.', true);
+        const list = PortalState.cache.pengumuman || [];
+        const prokerList = PortalState.cache.proker || [];
+
+        openAdminModal('Pengumuman & Program Kerja', `
+            <div class="space-y-4">
+                <form id="formPengumuman" class="p-3 rounded-xl bg-slate-50 border space-y-2">
+                    <p class="font-black text-blue-950">Buat Pengumuman Baru</p>
+                    <input name="judul" required placeholder="Judul pengumuman" class="w-full p-2 border rounded-lg bg-white">
+                    <input name="tanggal" type="date" value="${new Date().toISOString().slice(0, 10)}" class="w-full p-2 border rounded-lg bg-white">
+                    <textarea name="isi" rows="3" required placeholder="Isi pengumuman" class="w-full p-2 border rounded-lg bg-white"></textarea>
+                    <input name="foto_url" placeholder="Foto / Drive ID (opsional)" class="w-full p-2 border rounded-lg bg-white">
+                    <input id="filePengumuman" type="file" accept="image/*" class="w-full text-[11px]">
+                    <button type="submit" class="w-full py-2 rounded-xl bg-stabilo text-blue-950 font-black">Publikasikan Pengumuman</button>
+                </form>
+
+                <div class="space-y-1.5">
+                    <p class="font-black">Daftar Pengumuman (${list.length})</p>
+                    ${list.map(item => `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl border bg-white gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold truncate">${escapeHtml(item.judul)}</p>
+                                <p class="text-[10px] text-slate-500">${escapeHtml(item.tanggal || '')}</p>
+                            </div>
+                            <button type="button" data-del-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <form id="formProker" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2">
+                    <p class="font-black text-blue-950">Tambah Program Kerja</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input name="bidang" placeholder="Bidang" class="p-2 border rounded-lg bg-white">
+                        <input name="status" placeholder="Status (Rencana/Berjalan)" class="p-2 border rounded-lg bg-white">
+                    </div>
+                    <input name="judul" required placeholder="Judul Proker" class="w-full p-2 border rounded-lg bg-white">
+                    <input name="jadwal" placeholder="Jadwal pelaksanaan" class="w-full p-2 border rounded-lg bg-white">
+                    <textarea name="deskripsi" rows="2" placeholder="Deskripsi" class="w-full p-2 border rounded-lg bg-white"></textarea>
+                    <button type="submit" class="w-full py-2 rounded-xl bg-blue-600 text-white font-bold">Simpan Proker</button>
+                </form>
+
+                <div class="space-y-1.5">
+                    <p class="font-black">Daftar Proker (${prokerList.length})</p>
+                    ${prokerList.map(p => `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl border bg-white gap-2">
+                            <p class="font-bold truncate">${escapeHtml(p.judul)}</p>
+                            <button type="button" data-del-proker="${p.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `);
+
+        document.getElementById('formPengumuman').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            try {
+                const uploaded = await maybeUploadPhoto('filePengumuman', 'pengumuman').catch(() => null);
+                await sbRequest('pengumuman_osis', '', {
+                    method: 'POST',
+                    headers: { Prefer: 'return=representation' },
+                    body: JSON.stringify([{
+                        judul: fd.get('judul')?.trim(),
+                        tanggal: fd.get('tanggal') || new Date().toISOString().slice(0, 10),
+                        isi: fd.get('isi')?.trim(),
+                        foto_url: uploaded?.foto_url || fd.get('foto_url')?.trim() || ''
+                    }])
+                });
+                await syncAllFromSupabase();
+                openPengumumanModal();
+            } catch (err) {
+                notify(err.message, true);
+            }
+        });
+
+        document.querySelectorAll('[data-del-peng]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('Hapus pengumuman ini?')) return;
+                await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(btn.dataset.delPeng)}`, { method: 'DELETE' });
+                await syncAllFromSupabase();
+                openPengumumanModal();
+            });
+        });
+
+        document.getElementById('formProker').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            await sbRequest('proker_osis', '', {
+                method: 'POST',
+                headers: { Prefer: 'return=representation' },
+                body: JSON.stringify([{
+                    bidang: fd.get('bidang')?.trim() || 'Umum',
+                    status: fd.get('status')?.trim() || 'Rencana',
+                    judul: fd.get('judul')?.trim(),
+                    jadwal: fd.get('jadwal')?.trim() || '',
+                    deskripsi: fd.get('deskripsi')?.trim() || ''
+                }])
+            });
+            await syncAllFromSupabase();
+            openPengumumanModal();
+        });
+
+        document.querySelectorAll('[data-del-proker]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('Hapus proker ini?')) return;
+                await sbRequest('proker_osis', `?id=eq.${encodeURIComponent(btn.dataset.delProker)}`, { method: 'DELETE' });
+                await syncAllFromSupabase();
+                openPengumumanModal();
+            });
+        });
+    }
+
+    // 4. UPLOAD / HAPUS GALERI
+    async function openGaleriAdminModal() {
+        if (!isAdmin()) return notify('Khusus Admin.', true);
+        const list = PortalState.cache.galeri || [];
+        openAdminModal('Kelola Galeri Kegiatan', `
+            <div class="space-y-3">
+                <button type="button" id="btnTriggerUploadGaleri" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">
+                    <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Upload Foto Baru ke Drive & Galeri
+                </button>
+                <div class="space-y-1.5">
+                    ${list.map(g => `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl border bg-white gap-2">
+                            <p class="font-bold truncate">${escapeHtml(g.judul || 'Kegiatan OSIS')}</p>
+                            <button type="button" data-del-galeri="${g.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `);
+        document.getElementById('btnTriggerUploadGaleri').addEventListener('click', () => {
+            closeAdminModal();
+            bukaUploadGaleri();
+        });
+        document.querySelectorAll('[data-del-galeri]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('Hapus foto galeri ini?')) return;
+                await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(btn.dataset.delGaleri)}`, { method: 'DELETE' });
+                await syncAllFromSupabase();
+                openGaleriAdminModal();
+            });
+        });
+    }
+
+    // 5. MODERASI & BALAS ASPIRASI
+    async function openAspirasiAdminModal() {
+        if (!isAdmin()) return notify('Khusus Admin.', true);
+        const rows = await sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => []);
+        openAdminModal('Moderasi & Balas Aspirasi', `
+            <div class="space-y-2.5">
+                ${(rows || []).map(a => `
+                    <div class="p-3 rounded-xl border bg-white space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-blue-950">${escapeHtml(a.judul || 'Aspirasi')}</span>
+                            <button type="button" data-del-asp="${a.id}" class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
+                        </div>
+                        <p class="text-slate-600">${escapeHtml(a.isi || '')}</p>
+                        <div class="flex gap-2">
+                            <input data-balas-input="${a.id}" value="${escapeHtml(a.balasan_admin || '')}" placeholder="Tulis balasan OSIS..." class="flex-1 p-2 border rounded-lg">
+                            <button type="button" data-save-balas="${a.id}" class="px-3 rounded-lg bg-blue-600 text-white font-bold">Balas</button>
+                        </div>
+                    </div>
+                `).join('') || '<p class="text-slate-500 italic">Belum ada aspirasi.</p>'}
+            </div>
+        `);
+
+        document.querySelectorAll('[data-save-balas]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.dataset.saveBalas;
+                const val = document.querySelector(`[data-balas-input="${id}"]`)?.value || '';
+                await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(id)}`, {
+                    method: 'PATCH',
+                    headers: { Prefer: 'return=representation' },
+                    body: JSON.stringify({ balasan_admin: val })
+                });
+                await syncAllFromSupabase();
+                notify('Balasan tersimpan.');
+            });
+        });
+
+        document.querySelectorAll('[data-del-asp]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('Hapus aspirasi ini?')) return;
+                await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(btn.dataset.delAsp)}`, { method: 'DELETE' });
+                await syncAllFromSupabase();
+                openAspirasiAdminModal();
+            });
+        });
+    }
+
+    // 6. KELOLA AKUN & ROLE ADMIN
+    async function openAkunRoleModal() {
+        if (!isAdmin()) return notify('Khusus Admin.', true);
+        const rows = await sbRequest('akun_osis', '?select=id,nisn,nama,kelas,role&order=nisn.asc&limit=100').catch(() => []);
+        openAdminModal('Kelola Akun & Role Admin', `
+            <div class="space-y-3">
+                <form id="formAkunBaru" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <input name="nisn" required placeholder="NISN/ID" class="p-2 border rounded-lg bg-white">
+                    <input name="nama" required placeholder="Nama" class="p-2 border rounded-lg bg-white">
+                    <input name="kelas" placeholder="Kelas" class="p-2 border rounded-lg bg-white">
+                    <input name="password" required placeholder="Password" class="p-2 border rounded-lg bg-white">
+                    <select name="role" class="p-2 border rounded-lg bg-white">
+                        <option value="SISWA">SISWA</option>
+                        <option value="ADMIN">ADMIN</option>
+                        ${isAdminUtama() ? '<option value="ADMIN_UTAMA">ADMIN_UTAMA</option>' : ''}
+                    </select>
+                    <button type="submit" class="col-span-2 sm:col-span-5 py-2 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Akun</button>
+                </form>
+
+                <div class="space-y-1.5">
+                    ${(rows || []).map(u => `
+                        <div class="flex items-center justify-between p-2 rounded-xl border bg-white gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold truncate">${escapeHtml(u.nisn)} — ${escapeHtml(u.nama)}</p>
+                                <p class="text-[10px] text-slate-500">${escapeHtml(u.kelas || '-')} • ${escapeHtml(u.role)}</p>
+                            </div>
+                            ${isAdminUtama() ? `
+                                <select data-role-id="${u.id}" class="p-1.5 border rounded-lg text-[11px]">
+                                    <option value="SISWA" ${u.role === 'SISWA' ? 'selected' : ''}>SISWA</option>
+                                    <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+                                    <option value="ADMIN_UTAMA" ${u.role === 'ADMIN_UTAMA' ? 'selected' : ''}>ADMIN_UTAMA</option>
+                                </select>
+                            ` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `);
+
+        document.getElementById('formAkunBaru').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const payload = [{
+                nisn: String(fd.get('nisn') || '').trim().toUpperCase(),
+                nama: String(fd.get('nama') || '').trim(),
+                kelas: String(fd.get('kelas') || '').trim(),
+                password: String(fd.get('password') || '').trim(),
+                role: String(fd.get('role') || 'SISWA').toUpperCase()
+            }];
+            await sbRequest('akun_osis', '?on_conflict=nisn', {
+                method: 'POST',
+                headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+                body: JSON.stringify(payload)
+            });
+            openAkunRoleModal();
+            notify('Akun tersimpan.');
+        });
+
+        document.querySelectorAll('[data-role-id]').forEach(sel => {
+            sel.addEventListener('change', async () => {
+                await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(sel.dataset.roleId)}`, {
+                    method: 'PATCH',
+                    headers: { Prefer: 'return=representation' },
+                    body: JSON.stringify({ role: sel.value })
+                });
+                notify('Role diperbarui.');
+            });
+        });
+    }
+
+    // 7. IMPORT MASSAL AKUN (CSV / PASTE)
+    function openImportAkunModal() {
+        if (!isAdminUtama()) return notify('Khusus Admin Utama.', true);
+        openAdminModal('Import Data Master Akun (CSV / Paste)', `
+            <div class="space-y-3">
+                <p class="text-slate-600">Format per baris: <code>NISN;NAMA;KELAS;PASSWORD;ROLE</code> (bisa pakai koma atau titik koma).</p>
+                <textarea id="importAkunText" rows="6" class="w-full p-2.5 border rounded-xl font-mono text-[11px]" placeholder="0081234567;BUDI SANTOSO;XII B2;123456;SISWA"></textarea>
+                <button type="button" id="btnProsesImportAkun" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Import ke akun_osis</button>
+            </div>
+        `);
+        document.getElementById('btnProsesImportAkun').addEventListener('click', async () => {
+            const lines = parseCellList(document.getElementById('importAkunText').value);
+            const rows = lines.map(line => {
+                const [nisn, nama, kelas, password, role] = line.split(/[;,|\t]/).map(s => (s || '').trim());
+                if (!nisn || !nama || !password) return null;
+                return {
+                    nisn: nisn.toUpperCase(),
+                    nama,
+                    kelas: kelas || '',
+                    password,
+                    role: (role || 'SISWA').toUpperCase()
+                };
+            }).filter(Boolean);
+            if (!rows.length) return notify('Tidak ada baris valid.', true);
+            await sbRequest('akun_osis', '?on_conflict=nisn', {
+                method: 'POST',
+                headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+                body: JSON.stringify(rows)
+            });
+            closeAdminModal();
+            notify(`Berhasil import ${rows.length} akun.`);
+        });
+    }
+
+    function bindPanelCards() {
+        const map = [
+            ['panel-admin-utama', 'Logo, Struktur & Bidang OSIS', openStrukturBidangModal],
+            ['panel-admin-utama', 'Import .xlsx Data Master', openImportAkunModal],
+            ['panel-admin-utama', 'Atur Profil & Kontak OSIS', openProfilKontakModal],
+            ['panel-admin-utama', 'Kelola Akun & Role Admin', openAkunRoleModal],
+            ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
+            ['panel-admin-osis', 'Upload / Hapus Galeri Kegiatan', openGaleriAdminModal],
+            ['panel-admin-osis', 'Moderasi & Balas Komentar', openAspirasiAdminModal],
+            ['panel-admin-osis', 'Tambah Anggota / Peserta Login', openAkunRoleModal]
+        ];
+
+        map.forEach(([panelId, label, handler]) => {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            panel.querySelectorAll('div').forEach(el => {
+                if (el.dataset.adminBound) return;
+                if (el.textContent && el.textContent.includes(label) && el.children.length <= 2) {
+                    el.dataset.adminBound = '1';
+                    el.classList.add('cursor-pointer', 'hover:brightness-95', 'transition');
+                    el.addEventListener('click', handler);
+                }
+            });
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        bindPanelCards();
+        const observer = new MutationObserver(bindPanelCards);
+        const akunSec = document.getElementById('page-akun');
+        if (akunSec) observer.observe(akunSec, { childList: true, subtree: true });
+    });
+})();
