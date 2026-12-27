@@ -7,6 +7,7 @@
     <!-- Tailwind CSS CDN & FontAwesome -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
     <script>
         tailwind.config = {
             theme: {
@@ -20,27 +21,6 @@
             }
         }
     </script>
-    <style>
-        body {
-            padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-        }
-        .bottom-nav {
-            padding-bottom: env(safe-area-inset-bottom);
-        }
-        #imgLightboxModal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 99999;
-            background-color: rgba(0, 0, 0, 0.9);
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-        }
-        #imgLightboxModal.active {
-            display: flex;
-        }
-    </style>
 </head>
 <body class="bg-blue-50 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
 
@@ -53,7 +33,7 @@
             <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border-2 border-stabiloBorder text-center">
                 <div class="flex items-center justify-between gap-2">
                     <div class="w-14 h-14 sm:w-20 sm:h-20 bg-blue-50 rounded-xl border border-dashed border-blue-400 flex items-center justify-center text-blue-600 font-bold text-[9px] sm:text-xs shrink-0 overflow-hidden">
-                        <img id="img-logo-sekolah" src="" alt="Logo Sekolah" class="w-full h-full object-contain hidden">
+                        <img id="img-logo-sekolah" src="" alt="Logo Sekolah" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-contain hidden cursor-zoom-in">
                         <span id="placeholder-logo-sekolah">Logo Sekolah</span>
                     </div>
                     <div class="space-y-1 flex-grow">
@@ -65,7 +45,7 @@
                         </span>
                     </div>
                     <div class="w-14 h-14 sm:w-20 sm:h-20 bg-blue-50 rounded-xl border border-dashed border-blue-400 flex items-center justify-center text-blue-600 font-bold text-[9px] sm:text-xs shrink-0 overflow-hidden">
-                        <img id="img-logo-osis" src="" alt="Logo OSIS" class="w-full h-full object-contain hidden">
+                        <img id="img-logo-osis" src="" alt="Logo OSIS" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-contain hidden cursor-zoom-in">
                         <span id="placeholder-logo-osis">Logo OSIS</span>
                     </div>
                 </div>
@@ -81,7 +61,7 @@
                     <!-- Pembina -->
                     <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
                         <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
-                            <img id="img-foto-pembina" src="" class="w-full h-full object-cover hidden">
+                            <img id="img-foto-pembina" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover hidden cursor-zoom-in">
                             <i id="icon-pembina" class="fa-solid fa-user"></i>
                         </div>
                         <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Pembina OSIS</span>
@@ -90,7 +70,7 @@
                     <!-- Ketua -->
                     <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
                         <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
-                            <img id="img-foto-ketua" src="" class="w-full h-full object-cover hidden">
+                            <img id="img-foto-ketua" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover hidden cursor-zoom-in">
                             <i id="icon-ketua" class="fa-solid fa-user"></i>
                         </div>
                         <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Ketua OSIS</span>
@@ -99,7 +79,7 @@
                     <!-- Wakil 1 -->
                     <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
                         <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
-                            <img id="img-foto-wakil1" src="" class="w-full h-full object-cover hidden">
+                            <img id="img-foto-wakil1" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover hidden cursor-zoom-in">
                             <i id="icon-wakil1" class="fa-solid fa-user"></i>
                         </div>
                         <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Wakil Ketua 1</span>
@@ -108,7 +88,7 @@
                     <!-- Wakil 2 -->
                     <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
                         <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
-                            <img id="img-foto-wakil2" src="" class="w-full h-full object-cover hidden">
+                            <img id="img-foto-wakil2" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover hidden cursor-zoom-in">
                             <i id="icon-wakil2" class="fa-solid fa-user"></i>
                         </div>
                         <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Wakil Ketua 2</span>
@@ -117,7 +97,7 @@
                     <!-- Sekretaris -->
                     <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
                         <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
-                            <img id="img-foto-sekretaris" src="" class="w-full h-full object-cover hidden">
+                            <img id="img-foto-sekretaris" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover hidden cursor-zoom-in">
                             <i id="icon-sekretaris" class="fa-solid fa-user"></i>
                         </div>
                         <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Sekretaris</span>
@@ -126,7 +106,7 @@
                     <!-- Bendahara -->
                     <div class="bg-blue-100 rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm text-center">
                         <div class="w-20 h-20 mx-auto mb-2 bg-blue-50 rounded-full flex items-center justify-center text-blue-400 text-2xl border-2 border-stabilo overflow-hidden">
-                            <img id="img-foto-bendahara" src="" class="w-full h-full object-cover hidden">
+                            <img id="img-foto-bendahara" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover hidden cursor-zoom-in">
                             <i id="icon-bendahara" class="fa-solid fa-user"></i>
                         </div>
                         <span class="bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Bendahara</span>
@@ -177,34 +157,59 @@
             </div>
         </section>
 
-        <!-- ================= TAB 3: INFO (PENGUMUMAN & PROKER) ================= -->
+        <!-- ================= TAB 3: INFO (PENGUMUMAN, PROKER & GALERI) ================= -->
         <section id="page-info" class="page-section space-y-4 hidden">
             <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
                 <i class="fa-solid fa-bullhorn text-stabiloBorder text-xl"></i>
                 <div>
-                    <h2 class="text-base font-extrabold text-slate-800">Info & Program Kerja</h2>
-                    <p class="text-xs text-blue-600 font-semibold">Berita, Pengumuman & Agenda OSIS</p>
+                    <h2 class="text-base font-extrabold text-slate-800">Info, Program Kerja & Galeri</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Berita, Agenda & Dokumentasi Kegiatan OSIS</p>
                 </div>
             </div>
 
-            <!-- Sub-tab Switch -->
-            <div class="grid grid-cols-2 gap-2">
+            <!-- Sub-tab Switch (3 Menu) -->
+            <div class="grid grid-cols-3 gap-2">
                 <button id="subtab-pengumuman" onclick="switchSubTabInfo('pengumuman')" class="py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition">
-                    <i class="fa-solid fa-newspaper mr-1"></i> Pengumuman
+                    <i class="fa-solid fa-newspaper mr-1"></i> Info
                 </button>
                 <button id="subtab-proker" onclick="switchSubTabInfo('proker')" class="py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition">
-                    <i class="fa-solid fa-list-check mr-1"></i> Program Kerja
+                    <i class="fa-solid fa-list-check mr-1"></i> Proker
+                </button>
+                <button id="subtab-galeri" onclick="switchSubTabInfo('galeri')" class="py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition">
+                    <i class="fa-solid fa-images mr-1"></i> Galeri
                 </button>
             </div>
 
+            <!-- Sub-halaman Pengumuman -->
             <div id="container-berita-osis" class="space-y-3">
                 <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
                     Belum ada pengumuman terbaru.
                 </div>
             </div>
+
+            <!-- Sub-halaman Program Kerja -->
             <div id="container-proker-osis" class="space-y-3 hidden">
                 <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
                     Belum ada program kerja yang dipublikasikan.
+                </div>
+            </div>
+
+            <!-- Sub-halaman Galeri Kegiatan -->
+            <div id="container-galeri-osis" class="space-y-3 hidden">
+                <div class="bg-stabiloBg p-3.5 rounded-2xl border-2 border-stabiloBorder flex items-center justify-between gap-3">
+                    <div>
+                        <h4 class="font-extrabold text-blue-950 text-xs">Galeri Foto Kegiatan OSIS</h4>
+                        <p class="text-[10px] text-slate-700">Dokumentasi foto tersimpan di Google Drive (thumbnail w1000).</p>
+                    </div>
+                    <button id="btn-upload-galeri" onclick="bukaUploadGaleri()" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-2 rounded-xl text-xs transition shadow shrink-0">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Upload
+                    </button>
+                </div>
+
+                <div id="grid-galeri-osis" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="col-span-2 sm:col-span-3 bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
+                        Belum ada foto kegiatan di galeri.
+                    </div>
                 </div>
             </div>
         </section>
@@ -240,7 +245,7 @@
                 <i class="fa-solid fa-circle-user text-stabiloBorder text-xl"></i>
                 <div>
                     <h2 class="text-base font-extrabold text-slate-800">Akun & Akses Portal</h2>
-                    <p class="text-xs text-blue-600 font-semibold">Login NISN, Profil & Panel Pengelola</p>
+                    <p class="text-xs text-blue-600 font-semibold">Login NISN / ID Akun, Profil & Panel Pengelola</p>
                 </div>
             </div>
 
@@ -256,7 +261,7 @@
                 <form onsubmit="handleLogin(event)" class="space-y-3">
                     <div>
                         <label class="text-xs font-bold text-slate-700 block mb-1">NISN / ID Akun</label>
-                        <input type="text" id="input-nisn" inputmode="numeric" placeholder="Masukkan NISN / ID Akun" required class="w-full px-3.5 py-2.5 border border-blue-200 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-stabiloBorder">
+                        <input type="text" id="input-nisn" placeholder="Masukkan NISN / ID Akun" required class="w-full px-3.5 py-2.5 border border-blue-200 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-stabiloBorder">
                     </div>
                     <div>
                         <label class="text-xs font-bold text-slate-700 block mb-1">Password</label>
@@ -288,13 +293,16 @@
                     </h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
+                            <i class="fa-solid fa-image text-blue-600 mr-1.5"></i> Logo, Struktur & Bidang OSIS
+                        </div>
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
                             <i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i> Import .xlsx Data Master
                         </div>
                         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
-                            <i class="fa-solid fa-sliders text-blue-600 mr-1.5"></i> Atur Profil & Kontak OSIS
+                            <i class="fa-solid fa-sliders text-indigo-600 mr-1.5"></i> Atur Profil & Kontak OSIS
                         </div>
                         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
-                            <i class="fa-solid fa-user-gear text-indigo-600 mr-1.5"></i> Kelola Akun & Role Admin
+                            <i class="fa-solid fa-user-gear text-amber-600 mr-1.5"></i> Kelola Akun & Role Admin
                         </div>
                     </div>
                 </div>
@@ -306,16 +314,16 @@
                     </h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
-                            <i class="fa-solid fa-pen-to-square text-blue-600 mr-1.5"></i> Kelola Pengumuman & Foto
+                            <i class="fa-solid fa-pen-to-square text-blue-600 mr-1.5"></i> Buat / Edit Pengumuman & Foto
                         </div>
                         <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
-                            <i class="fa-solid fa-list-check text-emerald-600 mr-1.5"></i> Kelola Program Kerja
+                            <i class="fa-solid fa-images text-emerald-600 mr-1.5"></i> Upload / Hapus Galeri Kegiatan
                         </div>
                         <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
-                            <i class="fa-solid fa-comments text-amber-600 mr-1.5"></i> Moderasi Komentar & Surat Kaleng
+                            <i class="fa-solid fa-comments text-amber-600 mr-1.5"></i> Moderasi & Balas Komentar
                         </div>
                         <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
-                            <i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i> Tambah Anggota OSIS
+                            <i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i> Tambah Anggota / Peserta Login
                         </div>
                     </div>
                 </div>
@@ -371,6 +379,17 @@
     </div>
 
     <script>
+        function driveThumbUrl(driveIdOrUrl, size = 'w1000') {
+            if (!driveIdOrUrl) return '';
+            const raw = String(driveIdOrUrl).trim();
+            if (/^https?:\/\//i.test(raw) && !raw.includes('drive.google.com')) return raw;
+
+            let id = raw;
+            const matchId = raw.match(/[?&]id=([^&]+)/) || raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (matchId) id = matchId[1];
+            return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=${size}`;
+        }
+
         function showSection(section) {
             localStorage.setItem('active_section', section);
             document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
@@ -390,22 +409,57 @@
         }
 
         function switchSubTabInfo(tab) {
+            localStorage.setItem('active_info_subtab', tab);
             const btnPeng = document.getElementById('subtab-pengumuman');
             const btnProk = document.getElementById('subtab-proker');
+            const btnGal  = document.getElementById('subtab-galeri');
+
             const boxPeng = document.getElementById('container-berita-osis');
             const boxProk = document.getElementById('container-proker-osis');
+            const boxGal  = document.getElementById('container-galeri-osis');
 
-            if (tab === 'pengumuman') {
-                btnPeng.className = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
-                btnProk.className = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
-                boxPeng.classList.remove('hidden');
-                boxProk.classList.add('hidden');
-            } else {
-                btnProk.className = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
-                btnPeng.className = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
-                boxProk.classList.remove('hidden');
-                boxPeng.classList.add('hidden');
+            const aktifCls = 'py-2.5 rounded-xl text-xs font-black border-2 bg-stabilo text-blue-950 border-stabiloBorder shadow-sm transition';
+            const matiCls  = 'py-2.5 rounded-xl text-xs font-bold border-2 bg-white text-slate-700 border-blue-200 transition';
+
+            btnPeng.className = tab === 'pengumuman' ? aktifCls : matiCls;
+            btnProk.className = tab === 'proker' ? aktifCls : matiCls;
+            btnGal.className  = tab === 'galeri' ? aktifCls : matiCls;
+
+            boxPeng.classList.toggle('hidden', tab !== 'pengumuman');
+            boxProk.classList.toggle('hidden', tab !== 'proker');
+            boxGal.classList.toggle('hidden', tab !== 'galeri');
+        }
+
+        function renderGaleriItems(items = []) {
+            const grid = document.getElementById('grid-galeri-osis');
+            if (!Array.isArray(items) || items.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-2 sm:col-span-3 bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
+                        Belum ada foto kegiatan di galeri.
+                    </div>`;
+                return;
             }
+
+            grid.innerHTML = items.map(item => {
+                const thumb = driveThumbUrl(item.file_id || item.foto_url, 'w1000');
+                const full  = driveThumbUrl(item.file_id || item.foto_url, 'w1600');
+                const judul = item.judul || 'Kegiatan OSIS';
+                const tgl   = item.tanggal || '';
+                return `
+                    <div class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col">
+                        <div class="aspect-square bg-slate-100 overflow-hidden">
+                            <img src="${thumb}" data-full="${full}" alt="${judul}" onclick="bukaLightbox(this.dataset.full || this.src)" class="w-full h-full object-cover cursor-zoom-in" loading="lazy">
+                        </div>
+                        <div class="p-2.5 space-y-0.5">
+                            <p class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-snug">${judul}</p>
+                            ${tgl ? `<p class="text-[9px] text-slate-500 font-semibold">${tgl}</p>` : ''}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function bukaUploadGaleri() {
+            alert('Upload galeri ke Google Drive via Apps Script akan disambungkan pada tahap berikutnya.');
         }
 
         function bukaLightbox(src) {
@@ -446,12 +500,14 @@
             const boxUser = document.getElementById('box-user-aktif');
             const panelUtama = document.getElementById('panel-admin-utama');
             const panelOsis = document.getElementById('panel-admin-osis');
+            const btnUploadGaleri = document.getElementById('btn-upload-galeri');
 
             if (!raw) {
                 boxLogin.classList.remove('hidden');
                 boxUser.classList.add('hidden');
                 panelUtama.classList.add('hidden');
                 panelOsis.classList.add('hidden');
+                btnUploadGaleri.classList.add('hidden');
                 return;
             }
 
@@ -467,12 +523,15 @@
                 if (role === 'ADMIN_UTAMA') {
                     panelUtama.classList.remove('hidden');
                     panelOsis.classList.remove('hidden');
+                    btnUploadGaleri.classList.remove('hidden');
                 } else if (role === 'ADMIN') {
                     panelUtama.classList.add('hidden');
                     panelOsis.classList.remove('hidden');
+                    btnUploadGaleri.classList.remove('hidden');
                 } else {
                     panelUtama.classList.add('hidden');
                     panelOsis.classList.add('hidden');
+                    btnUploadGaleri.classList.add('hidden');
                 }
             } catch (e) {
                 localStorage.removeItem('user_login');
@@ -481,6 +540,9 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             cekSesiUI();
+            renderGaleriItems([]);
+            const lastSub = localStorage.getItem('active_info_subtab') || 'pengumuman';
+            switchSubTabInfo(lastSub);
             const last = localStorage.getItem('active_section') || 'beranda';
             showSection(last);
         });
