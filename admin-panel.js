@@ -14,7 +14,7 @@
         if (adminModalEl) return adminModalEl;
         adminModalEl = document.createElement('div');
         adminModalEl.id = 'adminActionModal';
-        adminModalEl.className = 'fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-2 sm:p-4';
+        adminModalEl.className = 'fixed inset-0 z-50 hidden bg-slate-950/25 flex items-end sm:items-center justify-center p-2 sm:p-4';
         adminModalEl.innerHTML = `
             <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl border-2 border-stabiloBorder shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
                 <div class="px-4 py-3 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between gap-2">
@@ -44,6 +44,10 @@
     }
 
     function notify(msg, isErr = false) {
+        if (typeof window.tampilNotif === 'function') {
+            window.tampilNotif(msg, isErr ? 'error' : 'ok');
+            return;
+        }
         alert((isErr ? 'Gagal: ' : '') + msg);
     }
 
@@ -68,7 +72,7 @@
         picker.onchange = async () => {
             const file = picker.files?.[0];
             if (!file) return;
-            const prevText = btnEl ? btnEl.textContent : '';
+            const prevText = btnEl ? btnEl.innerHTML : '';
             try {
                 ensureAppsScriptConfigured();
                 if (btnEl) {
@@ -86,7 +90,7 @@
             } finally {
                 if (btnEl) {
                     btnEl.disabled = false;
-                    btnEl.textContent = prevText || 'Upload';
+                    btnEl.innerHTML = prevText || '<i class="fa-solid fa-cloud-arrow-up mr-1"></i>Upload';
                 }
             }
         };
@@ -105,12 +109,29 @@
         });
     }
 
-    async function maybeUploadPhoto(fileInputId, folderType = 'galeri') {
-        const input = document.getElementById(fileInputId);
-        const file = input?.files?.[0];
-        if (!file) return null;
-        ensureAppsScriptConfigured();
-        return uploadFotoKeDriveViaAppsScript(file, folderType);
+    function formatRoleLabel(role) {
+        const labels = {
+            pembina: 'Pembina OSIS',
+            ketua: 'Ketua OSIS',
+            wakil1: 'Wakil Ketua 1',
+            wakil2: 'Wakil Ketua 2',
+            sekretaris: 'Sekretaris (pisahkan 2 orang dengan /)',
+            bendahara: 'Bendahara (pisahkan 2 orang dengan /)'
+        };
+        return labels[role] || role;
+    }
+
+    function normalizeStrukturNama(val) {
+        const raw = String(val || '').trim();
+        if (!raw) return '';
+        if (raw.includes('/')) {
+            return raw
+                .split('/')
+                .map(s => s.trim())
+                .filter(Boolean)
+                .join(' / ');
+        }
+        return raw;
     }
 
     // 1. ATUR PROFIL & KONTAK OSIS
@@ -132,24 +153,24 @@
             <form id="formProfilKontak" class="space-y-3">
                 <div>
                     <label class="font-bold block mb-1">Visi OSIS</label>
-                    <textarea name="visi" rows="2" class="w-full p-2.5 border rounded-xl">${escapeHtml(profil.visi || '')}</textarea>
+                    <textarea name="visi" rows="2" class="w-full p-2.5 border rounded-xl bg-white">${escapeHtml(profil.visi || '')}</textarea>
                 </div>
                 <div>
                     <label class="font-bold block mb-1">Misi OSIS</label>
-                    <textarea name="misi" rows="4" class="w-full p-2.5 border rounded-xl">${escapeHtml(profil.misi || '')}</textarea>
+                    <textarea name="misi" rows="4" class="w-full p-2.5 border rounded-xl bg-white">${escapeHtml(profil.misi || '')}</textarea>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                         <label class="font-bold block mb-1">Instagram</label>
-                        <input name="ig" value="${escapeHtml(kontak.ig || '')}" class="w-full p-2 border rounded-xl" placeholder="@osis_sman1">
+                        <input name="ig" value="${escapeHtml(kontak.ig || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="@osis_sman1">
                     </div>
                     <div>
                         <label class="font-bold block mb-1">WhatsApp</label>
-                        <input name="wa" value="${escapeHtml(kontak.wa || '')}" class="w-full p-2 border rounded-xl" placeholder="08xx...">
+                        <input name="wa" value="${escapeHtml(kontak.wa || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="08xx...">
                     </div>
                     <div>
                         <label class="font-bold block mb-1">Email</label>
-                        <input name="email" value="${escapeHtml(kontak.email || '')}" class="w-full p-2 border rounded-xl" placeholder="osis@sch.id">
+                        <input name="email" value="${escapeHtml(kontak.email || '')}" class="w-full p-2 border rounded-xl bg-white" placeholder="osis@sch.id">
                     </div>
                 </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Profil & Kontak</button>
@@ -191,7 +212,7 @@
         });
     }
 
-    // 2. LOGO, STRUKTUR & BIDANG OSIS (SEMUA SLOT ADA UPLOAD DRIVE -> URL)
+    // 2. LOGO, STRUKTUR & BIDANG OSIS
     async function openStrukturBidangModal() {
         if (!isAdminUtama()) return notify('Khusus Admin Utama.', true);
         const profil = PortalState.cache.profil || {};
@@ -219,7 +240,8 @@
                     </div>
                     ${['pembina', 'ketua', 'wakil1', 'wakil2', 'sekretaris', 'bendahara'].map(r => `
                         <div class="p-2 rounded-lg bg-white border space-y-1.5">
-                            <input name="nama_${r}" value="${escapeHtml(profil['nama_' + r] || '')}" placeholder="Nama ${r}" class="w-full p-2 border rounded-lg">
+                            <label class="text-[10px] font-extrabold text-slate-600 block">${formatRoleLabel(r)}</label>
+                            <input name="nama_${r}" value="${escapeHtml(profil['nama_' + r] || '')}" placeholder="Nama ${r}" class="w-full p-2 border rounded-lg bg-white">
                             ${renderSlotUpload('foto_' + r, 'URL Foto ' + r, profil['foto_' + r], 'struktur')}
                         </div>
                     `).join('')}
@@ -259,7 +281,13 @@
         document.getElementById('formStrukturInti').addEventListener('submit', async (e) => {
             e.preventDefault();
             const fd = new FormData(e.target);
-            const payload = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v || '').trim()]));
+            const payload = Object.fromEntries([...fd.entries()].map(([k, v]) => {
+                const clean = String(v || '').trim();
+                if (k === 'nama_sekretaris' || k === 'nama_bendahara') {
+                    return [k, normalizeStrukturNama(clean)];
+                }
+                return [k, clean];
+            }));
             try {
                 if (profil?.id) {
                     await sbRequest('profil_osis', `?id=eq.${encodeURIComponent(profil.id)}`, {
@@ -299,6 +327,7 @@
                     body: JSON.stringify(payload)
                 });
                 await syncAllFromSupabase();
+                notify('Bidang OSIS ditambahkan.');
                 openStrukturBidangModal();
             } catch (err) {
                 notify(err.message, true);
@@ -311,6 +340,7 @@
                 try {
                     await sbRequest('bidang_osis', `?id=eq.${encodeURIComponent(btn.dataset.delBidang)}`, { method: 'DELETE' });
                     await syncAllFromSupabase();
+                    notify('Bidang dihapus.');
                     openStrukturBidangModal();
                 } catch (err) {
                     notify(err.message, true);
@@ -397,6 +427,7 @@
                     }])
                 });
                 await syncAllFromSupabase();
+                notify('Pengumuman dipublikasikan.');
                 openPengumumanModal();
             } catch (err) {
                 notify(err.message, true);
@@ -406,36 +437,51 @@
         document.querySelectorAll('[data-del-peng]').forEach(btn => {
             btn.addEventListener('click', async () => {
                 if (!confirm('Hapus pengumuman ini?')) return;
-                await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(btn.dataset.delPeng)}`, { method: 'DELETE' });
-                await syncAllFromSupabase();
-                openPengumumanModal();
+                try {
+                    await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(btn.dataset.delPeng)}`, { method: 'DELETE' });
+                    await syncAllFromSupabase();
+                    notify('Pengumuman dihapus.');
+                    openPengumumanModal();
+                } catch (err) {
+                    notify(err.message, true);
+                }
             });
         });
 
         document.getElementById('formProker').addEventListener('submit', async (e) => {
             e.preventDefault();
             const fd = new FormData(e.target);
-            await sbRequest('proker_osis', '', {
-                method: 'POST',
-                headers: { Prefer: 'return=representation' },
-                body: JSON.stringify([{
-                    bidang: fd.get('bidang')?.trim() || 'Umum',
-                    status: fd.get('status')?.trim() || 'Rencana',
-                    judul: fd.get('judul')?.trim(),
-                    jadwal: fd.get('jadwal')?.trim() || '',
-                    deskripsi: fd.get('deskripsi')?.trim() || ''
-                }])
-            });
-            await syncAllFromSupabase();
-            openPengumumanModal();
+            try {
+                await sbRequest('proker_osis', '', {
+                    method: 'POST',
+                    headers: { Prefer: 'return=representation' },
+                    body: JSON.stringify([{
+                        bidang: fd.get('bidang')?.trim() || 'Umum',
+                        status: fd.get('status')?.trim() || 'Rencana',
+                        judul: fd.get('judul')?.trim(),
+                        jadwal: fd.get('jadwal')?.trim() || '',
+                        deskripsi: fd.get('deskripsi')?.trim() || ''
+                    }])
+                });
+                await syncAllFromSupabase();
+                notify('Program kerja disimpan.');
+                openPengumumanModal();
+            } catch (err) {
+                notify(err.message, true);
+            }
         });
 
         document.querySelectorAll('[data-del-proker]').forEach(btn => {
             btn.addEventListener('click', async () => {
                 if (!confirm('Hapus proker ini?')) return;
-                await sbRequest('proker_osis', `?id=eq.${encodeURIComponent(btn.dataset.delProker)}`, { method: 'DELETE' });
-                await syncAllFromSupabase();
-                openPengumumanModal();
+                try {
+                    await sbRequest('proker_osis', `?id=eq.${encodeURIComponent(btn.dataset.delProker)}`, { method: 'DELETE' });
+                    await syncAllFromSupabase();
+                    notify('Program kerja dihapus.');
+                    openPengumumanModal();
+                } catch (err) {
+                    notify(err.message, true);
+                }
             });
         });
     }
@@ -466,9 +512,14 @@
         document.querySelectorAll('[data-del-galeri]').forEach(btn => {
             btn.addEventListener('click', async () => {
                 if (!confirm('Hapus foto galeri ini?')) return;
-                await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(btn.dataset.delGaleri)}`, { method: 'DELETE' });
-                await syncAllFromSupabase();
-                openGaleriAdminModal();
+                try {
+                    await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(btn.dataset.delGaleri)}`, { method: 'DELETE' });
+                    await syncAllFromSupabase();
+                    notify('Foto galeri dihapus.');
+                    openGaleriAdminModal();
+                } catch (err) {
+                    notify(err.message, true);
+                }
             });
         });
     }
@@ -487,7 +538,7 @@
                         </div>
                         <p class="text-slate-600">${escapeHtml(a.isi || '')}</p>
                         <div class="flex gap-2">
-                            <input data-balas-input="${a.id}" value="${escapeHtml(a.balasan_admin || '')}" placeholder="Tulis balasan OSIS..." class="flex-1 p-2 border rounded-lg">
+                            <input data-balas-input="${a.id}" value="${escapeHtml(a.balasan_admin || '')}" placeholder="Tulis balasan OSIS..." class="flex-1 p-2 border rounded-lg bg-white">
                             <button type="button" data-save-balas="${a.id}" class="px-3 rounded-lg bg-blue-600 text-white font-bold">Balas</button>
                         </div>
                     </div>
@@ -499,22 +550,31 @@
             btn.addEventListener('click', async () => {
                 const id = btn.dataset.saveBalas;
                 const val = document.querySelector(`[data-balas-input="${id}"]`)?.value || '';
-                await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(id)}`, {
-                    method: 'PATCH',
-                    headers: { Prefer: 'return=representation' },
-                    body: JSON.stringify({ balasan_admin: val })
-                });
-                await syncAllFromSupabase();
-                notify('Balasan tersimpan.');
+                try {
+                    await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(id)}`, {
+                        method: 'PATCH',
+                        headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify({ balasan_admin: val })
+                    });
+                    await syncAllFromSupabase();
+                    notify('Balasan tersimpan.');
+                } catch (err) {
+                    notify(err.message, true);
+                }
             });
         });
 
         document.querySelectorAll('[data-del-asp]').forEach(btn => {
             btn.addEventListener('click', async () => {
                 if (!confirm('Hapus aspirasi ini?')) return;
-                await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(btn.dataset.delAsp)}`, { method: 'DELETE' });
-                await syncAllFromSupabase();
-                openAspirasiAdminModal();
+                try {
+                    await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(btn.dataset.delAsp)}`, { method: 'DELETE' });
+                    await syncAllFromSupabase();
+                    notify('Aspirasi dihapus.');
+                    openAspirasiAdminModal();
+                } catch (err) {
+                    notify(err.message, true);
+                }
             });
         });
     }
@@ -546,7 +606,7 @@
                                 <p class="text-[10px] text-slate-500">${escapeHtml(u.kelas || '-')} • ${escapeHtml(u.role)}</p>
                             </div>
                             ${isAdminUtama() ? `
-                                <select data-role-id="${u.id}" class="p-1.5 border rounded-lg text-[11px]">
+                                <select data-role-id="${u.id}" class="p-1.5 border rounded-lg text-[11px] bg-white">
                                     <option value="SISWA" ${u.role === 'SISWA' ? 'selected' : ''}>SISWA</option>
                                     <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
                                     <option value="ADMIN_UTAMA" ${u.role === 'ADMIN_UTAMA' ? 'selected' : ''}>ADMIN_UTAMA</option>
@@ -568,23 +628,31 @@
                 password: String(fd.get('password') || '').trim(),
                 role: String(fd.get('role') || 'SISWA').toUpperCase()
             }];
-            await sbRequest('akun_osis', '?on_conflict=nisn', {
-                method: 'POST',
-                headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-                body: JSON.stringify(payload)
-            });
-            openAkunRoleModal();
-            notify('Akun tersimpan.');
+            try {
+                await sbRequest('akun_osis', '?on_conflict=nisn', {
+                    method: 'POST',
+                    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+                    body: JSON.stringify(payload)
+                });
+                notify('Akun tersimpan.');
+                openAkunRoleModal();
+            } catch (err) {
+                notify(err.message, true);
+            }
         });
 
         document.querySelectorAll('[data-role-id]').forEach(sel => {
             sel.addEventListener('change', async () => {
-                await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(sel.dataset.roleId)}`, {
-                    method: 'PATCH',
-                    headers: { Prefer: 'return=representation' },
-                    body: JSON.stringify({ role: sel.value })
-                });
-                notify('Role diperbarui.');
+                try {
+                    await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(sel.dataset.roleId)}`, {
+                        method: 'PATCH',
+                        headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify({ role: sel.value })
+                    });
+                    notify('Role diperbarui.');
+                } catch (err) {
+                    notify(err.message, true);
+                }
             });
         });
     }
@@ -595,7 +663,7 @@
         openAdminModal('Import Data Master Akun (CSV / Paste)', `
             <div class="space-y-3">
                 <p class="text-slate-600">Format per baris: <code>NISN;NAMA;KELAS;PASSWORD;ROLE</code> (bisa pakai koma atau titik koma).</p>
-                <textarea id="importAkunText" rows="6" class="w-full p-2.5 border rounded-xl font-mono text-[11px]" placeholder="0081234567;BUDI SANTOSO;XII B2;123456;SISWA"></textarea>
+                <textarea id="importAkunText" rows="6" class="w-full p-2.5 border rounded-xl font-mono text-[11px] bg-white" placeholder="0081234567;BUDI SANTOSO;XII B2;123456;SISWA"></textarea>
                 <button type="button" id="btnProsesImportAkun" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Import ke akun_osis</button>
             </div>
         `);
@@ -613,13 +681,17 @@
                 };
             }).filter(Boolean);
             if (!rows.length) return notify('Tidak ada baris valid.', true);
-            await sbRequest('akun_osis', '?on_conflict=nisn', {
-                method: 'POST',
-                headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-                body: JSON.stringify(rows)
-            });
-            closeAdminModal();
-            notify(`Berhasil import ${rows.length} akun.`);
+            try {
+                await sbRequest('akun_osis', '?on_conflict=nisn', {
+                    method: 'POST',
+                    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+                    body: JSON.stringify(rows)
+                });
+                closeAdminModal();
+                notify(`Berhasil import ${rows.length} akun.`);
+            } catch (err) {
+                notify(err.message, true);
+            }
         });
     }
 
