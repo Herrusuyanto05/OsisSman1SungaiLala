@@ -13,24 +13,22 @@
         const style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = `
-            #${MODAL_ID}{position:fixed;inset:0;z-index:9998;display:none;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.65);backdrop-filter:blur(3px)}
-            @media(min-width:640px){#${MODAL_ID}{align-items:center;padding:16px}}
+            #${MODAL_ID}{position:fixed;inset:0;width:100vw;height:100dvh;z-index:9998;display:none;align-items:stretch;justify-content:center;background:#f7fee7}
             #${MODAL_ID}.active{display:flex}
-            #${MODAL_ID} .dd-sheet{width:100%;max-width:640px;max-height:92vh;background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;border-radius:24px 24px 0 0;border:2px solid #84cc16;box-shadow:0 20px 50px rgba(15,23,42,.35);display:flex;flex-direction:column;overflow:hidden}
-            @media(min-width:640px){#${MODAL_ID} .dd-sheet{border-radius:24px;max-height:88vh}}
-            #${MODAL_ID} .dd-header,#${MODAL_ID} .dd-footer{background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;padding:12px 16px;border-color:#84cc16}
-            #${MODAL_ID} .dd-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #84cc16}
-            #${MODAL_ID} .dd-body{padding:16px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;flex:1 1 auto}
-            #${MODAL_ID} .dd-foto{width:100%;max-height:310px;object-fit:cover;border-radius:16px;border:2px solid #84cc16;cursor:zoom-in;background:#eff6ff}
-            #${MODAL_ID} .dd-thumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-            #${MODAL_ID} .dd-thumb{width:64px;height:64px;object-fit:cover;border-radius:12px;border:2px solid #cbd5e1;cursor:pointer;flex:0 0 auto;background:#fff}
+            #${MODAL_ID} .dd-sheet{width:100%;height:100%;max-width:none;max-height:none;background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;border-radius:0;border:none;display:flex;flex-direction:column;overflow:hidden}
+            #${MODAL_ID} .dd-header,#${MODAL_ID} .dd-footer{background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;padding:12px 16px;border-color:#84cc16;flex:0 0 auto}
+            #${MODAL_ID} .dd-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #84cc16;padding-top:calc(12px + env(safe-area-inset-top))}
+            #${MODAL_ID} .dd-body{padding:16px 18px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;flex:1 1 auto;-webkit-overflow-scrolling:touch}
+            #${MODAL_ID} .dd-foto-wrap{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
+            #${MODAL_ID} .dd-foto{display:block;width:100%;max-height:320px;object-fit:cover;object-position:top;border-radius:16px;border:2px solid #84cc16;cursor:zoom-in;background:#eff6ff}
+            #${MODAL_ID} .dd-thumbs{display:flex;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;padding:4px 2px 6px;flex:0 0 auto;min-height:74px;position:relative;z-index:2;-webkit-overflow-scrolling:touch}
+            #${MODAL_ID} .dd-thumb{display:block;width:64px;height:64px;object-fit:cover;object-position:top;border-radius:12px;border:2px solid #cbd5e1;cursor:pointer;flex:0 0 64px;background:#fff}
             #${MODAL_ID} .dd-thumb.active{border-color:#65a30d;box-shadow:0 0 0 2px #a3e635}
-            #${MODAL_ID} .dd-konten-box,#${MODAL_ID} .dd-komentar-item{background:rgba(255,255,255,.94);border:1.5px solid #84cc16;border-radius:14px;padding:12px}
+            #${MODAL_ID} .dd-konten-box,#${MODAL_ID} .dd-komentar-item{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:14px;padding:12px;flex:0 0 auto}
             #${MODAL_ID} .dd-footer{display:flex;gap:8px;align-items:center;border-top:2px solid #84cc16;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
             #${MODAL_ID} .dd-footer.hidden{display:none}
             #${MODAL_ID} .dd-input{flex:1 1 auto;min-width:0;border:1.5px solid #84cc16;border-radius:14px;padding:10px 13px;font-size:13px;background:#fff}
             #${MODAL_ID} .dd-btn-kirim{background:#a3e635;color:#172554;border:1.5px solid #84cc16;font-weight:900;font-size:12px;padding:10px 16px;border-radius:14px;cursor:pointer}
-            #${MODAL_ID} .dd-btn-hapus{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-weight:800;font-size:10px;padding:2px 8px;border-radius:8px;cursor:pointer}
         `;
         document.head.appendChild(style);
     }
@@ -56,15 +54,6 @@
         } catch (_) {
             return null;
         }
-    }
-
-    function canDeleteComment(k, user) {
-        if (!user) return false;
-        const role = String(user.role || '').toUpperCase();
-        if (role === 'ADMIN' || role === 'ADMIN_UTAMA') return true;
-        const namaUser = String(user.nama || '').trim().toLowerCase();
-        const namaK = String(k.nama_pengirim || '').trim().toLowerCase();
-        return !!(namaUser && namaK && namaUser === namaK);
     }
 
     function extractPhotos(item) {
@@ -110,7 +99,6 @@
                 </form>
             </div>
         `;
-        modal.addEventListener('click', () => closeDiskusiDetail(false));
         modal.querySelector('#dd-btn-tutup').addEventListener('click', () => closeDiskusiDetail(false));
         modal.querySelector('#dd-form-komentar').addEventListener('submit', handleKirimKomentar);
         document.body.appendChild(modal);
@@ -139,7 +127,15 @@
         return [];
     }
 
-    function renderBody(item, komentarList) {
+    function scrollBodyToBottom() {
+        const body = document.getElementById('dd-body');
+        if (!body) return;
+        requestAnimationFrame(() => {
+            body.scrollTop = body.scrollHeight;
+        });
+    }
+
+    function renderBody(item, komentarList, opts = {}) {
         const body = document.getElementById('dd-body');
         if (!body) return;
 
@@ -151,19 +147,20 @@
 
         const isi = item.isi || item.deskripsi || item.caption || '';
         const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
-        const user = getCurrentUser();
 
         let html = '';
         if (activeThumb) {
+            html += `<div class="dd-foto-wrap">`;
             html += `<img id="dd-foto-utama" src="${esc(activeThumb)}" data-full="${esc(activeFull)}" class="dd-foto" onclick="if(typeof bukaLightbox==='function')bukaLightbox(this.dataset.full || this.src)">`;
             if (photos.length > 1) {
-                html += `<div class="dd-thumbs">`;
+                html += `<div class="dd-thumbs" aria-label="Daftar foto">`;
                 photos.forEach((p, i) => {
                     const tUrl = typeof window.driveThumbUrl === 'function' ? window.driveThumbUrl(p, 'w400') : p;
-                    html += `<img src="${esc(tUrl)}" data-thumb-idx="${i}" class="dd-thumb ${i === idx ? 'active' : ''}" loading="lazy">`;
+                    html += `<img src="${esc(tUrl)}" data-thumb-idx="${i}" class="dd-thumb ${i === idx ? 'active' : ''}" loading="eager">`;
                 });
                 html += `</div>`;
             }
+            html += `</div>`;
         }
 
         if (isi) html += `<div class="dd-konten-box text-xs text-slate-800 whitespace-pre-line">${esc(isi)}</div>`;
@@ -175,15 +172,11 @@
         } else {
             html += komentarList.map(k => {
                 const roleLabel = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${esc(k.role_pengirim)}` : '';
-                const allowDel = canDeleteComment(k, user);
                 return `
                     <div class="dd-komentar-item space-y-1">
-                        <div class="flex items-center justify-between text-[11px] font-extrabold text-blue-900 gap-2">
+                        <div class="flex justify-between text-[11px] font-extrabold text-blue-900 gap-2">
                             <span class="truncate">${esc(k.nama_pengirim || 'Pengguna')}${roleLabel}</span>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <span class="text-slate-500 font-semibold">${esc(String(k.created_at || '').slice(0, 10))}</span>
-                                ${allowDel ? `<button type="button" data-del-komentar="${esc(k.id)}" class="dd-btn-hapus">Hapus</button>` : ''}
-                            </div>
+                            <span class="text-slate-500 font-semibold shrink-0">${esc(String(k.created_at || '').slice(0, 10))}</span>
                         </div>
                         <p class="text-xs text-slate-800 whitespace-pre-line">${esc(k.isi || '')}</p>
                     </div>
@@ -196,23 +189,11 @@
         body.querySelectorAll('[data-thumb-idx]').forEach(thumbEl => {
             thumbEl.addEventListener('click', () => {
                 currentState.activePhotoIdx = Number(thumbEl.dataset.thumbIdx || 0);
-                renderBody(currentState.item, komentarList);
+                renderBody(currentState.item, komentarList, { scrollToBottom: false });
             });
         });
 
-        body.querySelectorAll('[data-del-komentar]').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                if (!confirm('Hapus komentar ini?')) return;
-                try {
-                    await window.sbRequest('komentar_osis', `?id=eq.${encodeURIComponent(btn.dataset.delKomentar)}`, { method: 'DELETE' });
-                    const updated = await fetchKomentar(currentState.tipe, currentState.id);
-                    renderBody(currentState.item, updated);
-                    window.tampilNotif?.('Komentar dihapus.', 'ok');
-                } catch (err) {
-                    window.tampilNotif?.('Gagal hapus komentar: ' + (err.message || err), 'error');
-                }
-            });
-        });
+        if (opts.scrollToBottom) scrollBodyToBottom();
     }
 
     async function bukaModalDiskusi(tipe, id, itemData, opts = {}) {
@@ -232,7 +213,7 @@
         if (typeof window.portalHistoryOpenOverlay === 'function') window.portalHistoryOpenOverlay('diskusi');
 
         const komentar = await fetchKomentar(currentState.tipe, currentState.id);
-        renderBody(currentState.item, komentar);
+        renderBody(currentState.item, komentar, { scrollToBottom: true });
     }
 
     function closeDiskusiDetail(fromPopState = false) {
@@ -268,7 +249,7 @@
             });
             input.value = '';
             const komentar = await fetchKomentar(currentState.tipe, currentState.id);
-            renderBody(currentState.item, komentar);
+            renderBody(currentState.item, komentar, { scrollToBottom: true });
             window.tampilNotif?.('Balasan terkirim.', 'ok');
         } catch (err) {
             window.tampilNotif?.('Gagal mengirim balasan: ' + (err.message || err), 'error');
