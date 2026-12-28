@@ -19,6 +19,13 @@
         alert((isErr ? 'Gagal: ' : '') + msg);
     }
 
+    function splitPengirimDariIsi(rawIsi) {
+        const text = String(rawIsi ?? '');
+        const match = text.match(/^(.*?)\s*[—-]+\s*\(([^()]+)\)\s*$/s);
+        if (!match) return { isiBersih: text.trim(), pengirim: '' };
+        return { isiBersih: match[1].trim(), pengirim: match[2].trim() };
+    }
+
     function ensureModal() {
         if (modalEl) return modalEl;
         modalEl = document.createElement('div');
@@ -37,10 +44,14 @@
                 </div>
 
                 <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1">
+                    <div id="diskusiFotoWrap" class="hidden rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                        <img id="diskusiFoto" src="" alt="Foto" class="w-full max-h-64 object-cover">
+                    </div>
+
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-                        <div class="flex justify-between text-[10px] text-slate-500 font-bold">
-                            <span id="diskusiMeta"></span>
-                            <span id="diskusiTanggal"></span>
+                        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 font-bold">
+                            <span id="diskusiPengirim" class="text-blue-950"></span>
+                            <span id="diskusiTanggal" class="text-[10px] text-slate-400"></span>
                         </div>
                         <p id="diskusiIsi" class="text-sm text-slate-800 whitespace-pre-line leading-relaxed"></p>
                     </div>
@@ -85,8 +96,7 @@
 
         if (!items.length && ctx.tipe === 'aspirasi' && ctx.item?.balasan_admin) {
             items = [{
-                nama_pengirim: 'Admin OSIS',
-                role_pengirim: 'ADMIN',
+                nama_pengirim: 'OSIS SMAN 1 Sungai Lala',
                 isi: ctx.item.balasan_admin,
                 created_at: ''
             }];
@@ -100,7 +110,7 @@
         listEl.innerHTML = items.map(k => `
             <div class="p-3 rounded-2xl border border-slate-200 bg-white space-y-1">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-black text-blue-950">${esc(k.nama_pengirim || 'Pengguna')} <span class="text-[10px] font-bold text-emerald-700">${esc(k.role_pengirim || '')}</span></span>
+                    <span class="font-black text-blue-950">${esc(k.nama_pengirim || 'Pengguna')}</span>
                     <span class="text-[10px] text-slate-400">${esc((k.created_at || '').slice(0, 10))}</span>
                 </div>
                 <p class="text-slate-700 whitespace-pre-line">${esc(k.isi || '')}</p>
@@ -120,7 +130,6 @@
 
         const user = (typeof PortalState !== 'undefined' && PortalState.user) ? PortalState.user : null;
         const nama = user?.nama || 'Pengunjung';
-        const role = user?.role || 'SISWA';
 
         try {
             let savedToThread = false;
@@ -132,7 +141,7 @@
                         tipe: currentCtx.tipe,
                         ref_id: String(currentCtx.id),
                         nama_pengirim: nama,
-                        role_pengirim: role,
+                        role_pengirim: 'HIDDEN',
                         isi
                     }])
                 });
@@ -160,54 +169,115 @@
 
     function openDetail(tipe, item) {
         const modal = ensureModal();
+        const rawIsi = item?.isi || item?.deskripsi || item?.keterangan || '';
+        const parsed = tipe === 'aspirasi' ? splitPengirimDariIsi(rawIsi) : { isiBersih: rawIsi.trim(), pengirim: '' };
+        const pengirimTampil = item?.pengirim || parsed.pengirim || 'OSIS SMAN 1 Sungai Lala';
+
+        const badgeMap = {
+            pengumuman: 'Pengumuman OSIS',
+            aspirasi: 'Aspirasi Siswa',
+            galeri: 'Galeri OSIS'
+        };
+
         currentCtx = { tipe, id: item?.id ?? '', item: item || {} };
 
-        document.getElementById('diskusiBadge').textContent = tipe === 'pengumuman' ? 'Pengumuman OSIS' : 'Aspirasi Siswa';
-        document.getElementById('diskusiJudul').textContent = item?.judul || (tipe === 'pengumuman' ? 'Pengumuman' : 'Aspirasi');
-        document.getElementById('diskusiMeta').textContent = item?.bidang || item?.pengirim || 'OSIS SMAN 1 Sungai Lala';
+        document.getElementById('diskusiBadge').textContent = badgeMap[tipe] || 'Detail';
+        document.getElementById('diskusiJudul').textContent = item?.judul || item?.nama || badgeMap[tipe] || 'Detail';
+        document.getElementById('diskusiPengirim').textContent = pengirimTampil;
         document.getElementById('diskusiTanggal').textContent = String(item?.tanggal || item?.created_at || '').slice(0, 10);
-        document.getElementById('diskusiIsi').textContent = item?.isi || item?.deskripsi || '';
+        document.getElementById('diskusiIsi').textContent = parsed.isiBersih || (tipe === 'galeri' ? 'Dokumentasi kegiatan OSIS.' : '');
+
+        const fotoWrap = document.getElementById('diskusiFotoWrap');
+        const fotoImg = document.getElementById('diskusiFoto');
+        const fotoUrl = item?.foto || item?.gambar || item?.url || '';
+        if (fotoUrl) {
+            fotoImg.src = fotoUrl;
+            fotoWrap.classList.remove('hidden');
+        } else {
+            fotoImg.removeAttribute('src');
+            fotoWrap.classList.add('hidden');
+        }
 
         modal.classList.remove('hidden');
         loadKomentar(currentCtx);
     }
 
+    function isCardClickable(el) {
+        if (!el || el.dataset.detailBound) return false;
+        if (el.closest('#diskusiDetailModal, #aspirasiPopupModal')) return false;
+        if (el.querySelector('button, input, textarea, select')) return false;
+        const hasImg = !!el.querySelector('img');
+        const txt = (el.textContent || '').trim();
+        if (!hasImg && (!txt || txt.length < 4)) return false;
+        return true;
+    }
+
+    function extractFromCard(card, fallbackId, tipe) {
+        const img = card.querySelector('img');
+        const lines = (card.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
+        const judul = card.querySelector('h3, h4, .font-black, .font-bold')?.textContent?.trim() || lines[0] || (tipe === 'galeri' ? 'Foto Galeri' : 'Detail');
+        const tanggalMatch = lines.find(l => /^\d{4}-\d{2}-\d{2}$/.test(l)) || '';
+        const isi = lines.filter(l => l !== judul && l !== tanggalMatch).join('\n');
+        return {
+            id: card.dataset.galeriId || card.dataset.pengumumanId || card.dataset.aspirasiId || fallbackId,
+            judul,
+            tanggal: tanggalMatch,
+            isi,
+            foto: img ? (img.currentSrc || img.src || '') : ''
+        };
+    }
+
     function bindCards() {
         const cache = (typeof PortalState !== 'undefined' && PortalState.cache) ? PortalState.cache : {};
         const aspirasiList = cache.aspirasi || [];
-        const pengumumanList = cache.pengumuman || [];
+        const pengumumanList = cache.pengumuman || cache.info || [];
+        const galeriList = cache.galeri || [];
 
         const pageAsp = document.getElementById('page-aspirasi');
         if (pageAsp) {
             pageAsp.querySelectorAll('.bg-white.rounded-2xl, .bg-white.rounded-3xl, [data-aspirasi-id]').forEach((card, idx) => {
-                if (card.dataset.detailBound) return;
-                if (card.querySelector('button')?.textContent?.toLowerCase().includes('kirim')) return;
+                if (!isCardClickable(card)) return;
                 card.dataset.detailBound = '1';
                 card.classList.add('cursor-pointer', 'hover:border-blue-400', 'transition');
                 card.addEventListener('click', () => {
                     const id = card.dataset.aspirasiId;
                     const found = id ? aspirasiList.find(x => String(x.id) === String(id)) : aspirasiList[idx];
-                    if (found) {
-                        openDetail('aspirasi', found);
-                    } else {
-                        const judul = card.querySelector('h3, h4, .font-black, .font-bold')?.textContent?.trim() || 'Aspirasi';
-                        const isi = card.querySelector('p:last-child')?.textContent?.trim() || card.textContent.trim();
-                        openDetail('aspirasi', { id: id || '', judul, isi });
-                    }
+                    openDetail('aspirasi', found || extractFromCard(card, `asp-${idx}`, 'aspirasi'));
                 });
             });
         }
 
         const pageInfo = document.getElementById('page-info') || document.getElementById('page-beranda');
         if (pageInfo) {
-            pageInfo.querySelectorAll('[data-pengumuman-id], .pengumuman-card').forEach((card, idx) => {
-                if (card.dataset.detailBound) return;
+            const candidates = pageInfo.querySelectorAll(
+                '[data-galeri-id], .galeri-card, [data-pengumuman-id], .pengumuman-card, .bg-white.rounded-2xl, .bg-white.rounded-3xl, .bg-white.rounded-xl, article'
+            );
+            let aspOrInfoIdx = 0;
+            let galIdx = 0;
+            candidates.forEach(card => {
+                if (!isCardClickable(card)) return;
+                const isGaleri = !!(
+                    card.dataset.galeriId ||
+                    card.classList.contains('galeri-card') ||
+                    card.closest('[id*="galeri"], [data-tab="galeri"], .galeri-grid') ||
+                    (card.querySelector('img') && !(card.dataset.pengumumanId || card.classList.contains('pengumuman-card')))
+                );
+                const tipe = isGaleri ? 'galeri' : 'pengumuman';
+                const idx = isGaleri ? galIdx++ : aspOrInfoIdx++;
+
                 card.dataset.detailBound = '1';
                 card.classList.add('cursor-pointer', 'hover:border-blue-400', 'transition');
                 card.addEventListener('click', () => {
-                    const id = card.dataset.pengumumanId;
-                    const found = id ? pengumumanList.find(x => String(x.id) === String(id)) : pengumumanList[idx];
-                    if (found) openDetail('pengumuman', found);
+                    const list = isGaleri ? galeriList : pengumumanList;
+                    const attrId = card.dataset.galeriId || card.dataset.pengumumanId;
+                    const found = attrId ? list.find(x => String(x.id) === String(attrId)) : list[idx];
+                    const fallback = extractFromCard(card, `${tipe}-${idx}`, tipe);
+                    openDetail(tipe, {
+                        ...fallback,
+                        ...(found || {}),
+                        id: (found && found.id != null) ? found.id : fallback.id,
+                        foto: (found && (found.foto || found.gambar || found.url)) || fallback.foto
+                    });
                 });
             });
         }
