@@ -36,6 +36,7 @@ function saveLocalCache() {
 function driveThumbUrl(driveIdOrUrl, size = 'w1000') {
     if (!driveIdOrUrl) return '';
     const raw = String(driveIdOrUrl).trim();
+    if (/^data:image\//i.test(raw)) return raw;
     if (/^https?:\/\//i.test(raw) && !raw.includes('drive.google.com')) return raw;
 
     let id = raw;
@@ -499,7 +500,7 @@ function renderGaleriItems(items = []) {
     }
 
     grid.innerHTML = items.map((item) => {
-        const source = item.file_id || item.foto_url;
+        const source = item.foto || item.file_id || item.foto_url || '';
         const thumb = driveThumbUrl(source, 'w1000');
         const full  = driveThumbUrl(source, 'w1600');
         const judul = escapeHtml(item.judul || 'Kegiatan OSIS');
