@@ -160,6 +160,8 @@
 
         document.getElementById('formGaleriUpload').addEventListener('submit', async (e) => {
             e.preventDefault();
+            e.stopImmediatePropagation();
+
             const judul = document.getElementById('galeriJudulInput').value.trim();
             const files = selectedFiles.length ? selectedFiles.map(x => x.file) : Array.from(fileInput.files || []);
             if (!judul || !files.length) return notify('Lengkapi judul dan minimal 1 file foto.', true);
@@ -182,10 +184,16 @@
                     throw new Error('Koneksi Supabase belum tersedia.');
                 }
 
+                const rowPayload = {
+                    judul: String(judul),
+                    foto: String(fotoPayload),
+                    tanggal: String(tanggal)
+                };
+
                 const inserted = await window.sbRequest('galeri_osis', '', {
                     method: 'POST',
                     headers: { Prefer: 'return=representation' },
-                    body: JSON.stringify([{ judul, foto: fotoPayload, tanggal }])
+                    body: JSON.stringify([rowPayload])
                 });
 
                 const createdRow = Array.isArray(inserted) ? inserted[0] : inserted;
@@ -208,7 +216,7 @@
                 btn.disabled = false;
                 btn.textContent = 'Upload Galeri';
             }
-        });
+        }, true);
 
         return modal;
     }
@@ -259,6 +267,7 @@
 
     window.openGaleriUploadModal = openModal;
     window.closeGaleriUploadModal = closeModal;
+    window.bukaUploadGaleri = openModal;
 
     document.addEventListener('DOMContentLoaded', () => {
         bindTrigger();
