@@ -39,145 +39,13 @@
         });
     }
 
-    function clearGaleriCache() {
-        try {
-            if (typeof PortalState !== 'undefined' && PortalState.cache) {
-                PortalState.cache.galeri = [];
-            }
-            Object.keys(localStorage).forEach(k => {
-                if (k.toLowerCase().includes('galeri')) localStorage.removeItem(k);
-            });
-        } catch {}
-    }
-
-    function ensureUploadModal() {
-        let modal = document.getElementById('galeriUploadModal');
-        if (modal) return modal;
-
-        modal = document.createElement('div');
-        modal.id = 'galeriUploadModal';
-        modal.className = 'fixed inset-0 z-[80] hidden bg-slate-950/60 flex items-center justify-center p-3 sm:p-4';
-        modal.innerHTML = `
-            <div class="bg-white w-full max-w-md rounded-3xl border-2 border-stabiloBorder shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
-                <div class="px-5 py-4 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between">
-                    <div>
-                        <h3 class="text-sm font-black text-blue-950">Upload Foto Galeri OSIS</h3>
-                        <p class="text-[11px] text-slate-600">Foto otomatis dikompres agar ringan & tampil</p>
-                    </div>
-                    <button type="button" id="galeriUploadClose" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-
-                <form id="formGaleriUpload" class="p-5 space-y-4">
-                    <div>
-                        <label class="block text-xs font-extrabold text-blue-950 mb-1.5">Judul Kegiatan Foto</label>
-                        <input type="text" id="galeriJudulInput" required placeholder="Contoh: Lomba 17 Agustus / Rapat OSIS..."
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 focus:outline-none">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-extrabold text-blue-950 mb-1.5">File Foto</label>
-                        <input type="file" id="galeriFileInput" accept="image/*" required
-                            class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-stabilo file:text-blue-950 file:font-bold">
-                    </div>
-
-                    <div id="galeriPreviewWrap" class="hidden rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
-                        <img id="galeriPreviewImg" src="" alt="Preview" class="w-full max-h-48 object-cover">
-                    </div>
-
-                    <button type="submit" id="btnSubmitGaleriUpload"
-                        class="w-full py-3 rounded-xl bg-stabilo text-blue-950 font-black text-sm hover:brightness-95 transition">
-                        Upload Galeri
-                    </button>
-                </form>
-            </div>
-        `;
-
-        modal.addEventListener('click', closeUploadModal);
-        document.body.appendChild(modal);
-        document.getElementById('galeriUploadClose').addEventListener('click', closeUploadModal);
-
-        const fileInput = document.getElementById('galeriFileInput');
-        const previewWrap = document.getElementById('galeriPreviewWrap');
-        const previewImg = document.getElementById('galeriPreviewImg');
-
-        fileInput.addEventListener('change', async () => {
-            const f = fileInput.files && fileInput.files[0];
-            if (!f) {
-                previewWrap.classList.add('hidden');
-                return;
-            }
-            try {
-                const compressed = await compressImageFile(f, 900, 0.72);
-                previewImg.src = compressed;
-                previewWrap.classList.remove('hidden');
-            } catch {
-                previewWrap.classList.add('hidden');
-            }
-        });
-
-        document.getElementById('formGaleriUpload').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const judul = document.getElementById('galeriJudulInput').value.trim();
-            const file = fileInput.files && fileInput.files[0];
-            if (!judul || !file) return notify('Lengkapi judul dan file foto.', true);
-
-            const btn = document.getElementById('btnSubmitGaleriUpload');
-            btn.disabled = true;
-            btn.textContent = 'Mengompres & upload...';
-
-            try {
-                const fotoData = await compressImageFile(file, 960, 0.72);
-                const tanggal = new Date().toISOString().slice(0, 10);
-
-                if (typeof window.sbRequest !== 'function') {
-                    throw new Error('Koneksi Supabase belum tersedia.');
-                }
-
-                const inserted = await window.sbRequest('galeri_osis', '', {
-                    method: 'POST',
-                    headers: { Prefer: 'return=representation' },
-                    body: JSON.stringify([{ judul, foto: fotoData, tanggal }])
-                });
-
-                const createdRow = Array.isArray(inserted) ? inserted[0] : inserted;
-                clearGaleriCache();
-                if (createdRow && typeof PortalState !== 'undefined' && PortalState.cache) {
-                    PortalState.cache.galeri = [createdRow, ...(PortalState.cache.galeri || [])];
-                }
-
-                document.getElementById('galeriJudulInput').value = '';
-                fileInput.value = '';
-                previewWrap.classList.add('hidden');
-                closeUploadModal();
-                notify('Foto galeri berhasil diupload.');
-
-                if (createdRow && typeof window.openDiskusiDetail === 'function') {
-                    window.openDiskusiDetail('galeri', createdRow);
-                }
-
-                if (typeof window.syncAllFromSupabase === 'function') {
-                    window.syncAllFromSupabase().catch(() => {});
-                }
-            } catch (err) {
-                notify('Gagal upload galeri: ' + (err.message || err), true);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Upload Galeri';
-            }
-        });
-
-        return modal;
-    }
-
     function ensureDeleteModal() {
         let modal = document.getElementById('galeriDeleteModal');
         if (modal) return modal;
 
         modal = document.createElement('div');
         modal.id = 'galeriDeleteModal';
-        modal.className = 'fixed inset-0 z-[90] hidden bg-slate-950/60 flex items-center justify-center p-4';
+        modal.className = 'fixed inset-0 z-[1000] hidden bg-slate-950/60 flex items-center justify-center p-4';
         modal.innerHTML = `
             <div class="bg-white w-full max-w-sm rounded-3xl border-2 border-rose-200 shadow-2xl p-5 space-y-4" onclick="event.stopPropagation()">
                 <div class="space-y-1">
@@ -208,7 +76,6 @@
             try {
                 btn.dataset.skipCustomConfirm = '1';
                 btn.click();
-                clearGaleriCache();
                 notify(`Foto "${judul || 'galeri'}" dihapus.`);
             } finally {
                 window.confirm = origConfirm;
@@ -216,17 +83,6 @@
         });
 
         return modal;
-    }
-
-    function openUploadModal() {
-        const modal = ensureUploadModal();
-        modal.classList.remove('hidden');
-        setTimeout(() => document.getElementById('galeriJudulInput')?.focus(), 80);
-    }
-
-    function closeUploadModal() {
-        const modal = document.getElementById('galeriUploadModal');
-        if (modal) modal.classList.add('hidden');
     }
 
     function openDeleteModal(btn, judul) {
@@ -262,35 +118,28 @@
     }
 
     document.addEventListener('click', (ev) => {
-        const target = ev.target && ev.target.closest ? ev.target.closest('button, a, label') : null;
-        if (!target) return;
-        if (target.closest('#galeriUploadModal, #galeriDeleteModal, #diskusiDetailModal')) return;
+        const target = ev.target && ev.target.closest ? ev.target.closest('button, a') : null;
+        if (!target || target.closest('#galeriDeleteModal, #diskusiDetailModal')) return;
 
         const txt = (target.textContent || '').trim().toLowerCase();
-        const inPageInfo = !!target.closest('#page-info');
-        const inGaleriBox = !!target.closest('[id*="galeri"], [class*="galeri"]');
-
-        if (txt === 'upload' && (inPageInfo || inGaleriBox)) {
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
-            openUploadModal();
-            return;
-        }
-
-        if (txt === 'hapus' && inGaleriBox) {
-            if (target.dataset.skipCustomConfirm === '1') {
-                target.dataset.skipCustomConfirm = '';
-                return;
+        if (txt === 'hapus') {
+            const container = target.closest('[class*="modal"], [id*="modal"], section, div');
+            const cTxt = (container?.textContent || '').toLowerCase();
+            if (cTxt.includes('galeri') || cTxt.includes('foto')) {
+                if (target.dataset.skipCustomConfirm === '1') {
+                    target.dataset.skipCustomConfirm = '';
+                    return;
+                }
+                ev.preventDefault();
+                ev.stopPropagation();
+                const row = target.closest('div, li, tr');
+                const judul = row?.querySelector('span, p, strong, h4')?.textContent?.replace(/hapus/i, '').trim() || '';
+                openDeleteModal(target, judul);
             }
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
-            const row = target.closest('div, li, tr');
-            const judul = row?.querySelector('span, p, strong, h4')?.textContent?.replace(/hapus/i, '').trim() || '';
-            openDeleteModal(target, judul);
         }
     }, true);
 
-    window.openGaleriUploadModal = openUploadModal;
+    window.compressGaleriImage = compressImageFile;
 
     document.addEventListener('DOMContentLoaded', () => {
         fixBrokenGalleryImages();
