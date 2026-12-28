@@ -18,13 +18,17 @@
             #${MODAL_ID} .dd-sheet{width:100%;height:100%;max-width:none;max-height:none;background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;border-radius:0;border:none;display:flex;flex-direction:column;overflow:hidden}
             #${MODAL_ID} .dd-header,#${MODAL_ID} .dd-footer{background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;padding:12px 16px;border-color:#84cc16;flex:0 0 auto}
             #${MODAL_ID} .dd-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #84cc16;padding-top:calc(12px + env(safe-area-inset-top))}
-            #${MODAL_ID} .dd-body{padding:16px 18px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;flex:1 1 auto;-webkit-overflow-scrolling:touch}
+            #${MODAL_ID} .dd-body{padding:14px 16px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;-webkit-overflow-scrolling:touch}
             #${MODAL_ID} .dd-foto-wrap{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
             #${MODAL_ID} .dd-foto{display:block;width:100%;max-height:320px;object-fit:cover;object-position:top;border-radius:16px;border:2px solid #84cc16;cursor:zoom-in;background:#eff6ff}
             #${MODAL_ID} .dd-thumbs{display:flex;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;padding:4px 2px 6px;flex:0 0 auto;min-height:74px;position:relative;z-index:2;-webkit-overflow-scrolling:touch}
             #${MODAL_ID} .dd-thumb{display:block;width:64px;height:64px;object-fit:cover;object-position:top;border-radius:12px;border:2px solid #cbd5e1;cursor:pointer;flex:0 0 64px;background:#fff}
             #${MODAL_ID} .dd-thumb.active{border-color:#65a30d;box-shadow:0 0 0 2px #a3e635}
-            #${MODAL_ID} .dd-konten-box,#${MODAL_ID} .dd-komentar-item{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:14px;padding:12px;flex:0 0 auto}
+            #${MODAL_ID} .dd-konten-box{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:14px;padding:12px;flex:0 0 auto}
+            #${MODAL_ID} .dd-komentar-item{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:12px;padding:8px 11px;flex:0 0 auto}
+            #${MODAL_ID} .dd-komentar-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9.5px;line-height:1.2;font-weight:700;color:#1e3a8a;margin-bottom:3px}
+            #${MODAL_ID} .dd-komentar-tgl{color:#64748b;font-weight:600;shrink:0;white-space:nowrap}
+            #${MODAL_ID} .dd-komentar-isi{font-size:12px;line-height:1.35;color:#1e293b;white-space:pre-line}
             #${MODAL_ID} .dd-footer{display:flex;gap:8px;align-items:center;border-top:2px solid #84cc16;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
             #${MODAL_ID} .dd-footer.hidden{display:none}
             #${MODAL_ID} .dd-input{flex:1 1 auto;min-width:0;border:1.5px solid #84cc16;border-radius:14px;padding:10px 13px;font-size:13px;background:#fff}
@@ -165,7 +169,7 @@
 
         if (isi) html += `<div class="dd-konten-box text-xs text-slate-800 whitespace-pre-line">${esc(isi)}</div>`;
         html += `<div class="flex justify-between text-[11px] font-bold text-slate-700 px-1"><span>${esc(item.anonim ? 'ANONIM' : (item.nama || 'ADMIN OSIS'))}</span><span>${esc(tgl)}</span></div>`;
-        html += `<div class="space-y-2"><h4 class="text-xs font-black text-slate-900 px-1">Komentar (${komentarList.length})</h4>`;
+        html += `<div class="space-y-1.5"><h4 class="text-xs font-black text-slate-900 px-1">Komentar (${komentarList.length})</h4>`;
 
         if (!komentarList.length) {
             html += `<div class="dd-komentar-item text-xs text-slate-500 italic text-center">Belum ada komentar.</div>`;
@@ -173,12 +177,12 @@
             html += komentarList.map(k => {
                 const roleLabel = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${esc(k.role_pengirim)}` : '';
                 return `
-                    <div class="dd-komentar-item space-y-1">
-                        <div class="flex justify-between text-[11px] font-extrabold text-blue-900 gap-2">
+                    <div class="dd-komentar-item">
+                        <div class="dd-komentar-meta">
                             <span class="truncate">${esc(k.nama_pengirim || 'Pengguna')}${roleLabel}</span>
-                            <span class="text-slate-500 font-semibold shrink-0">${esc(String(k.created_at || '').slice(0, 10))}</span>
+                            <span class="dd-komentar-tgl">${esc(String(k.created_at || '').slice(0, 10))}</span>
                         </div>
-                        <p class="text-xs text-slate-800 whitespace-pre-line">${esc(k.isi || '')}</p>
+                        <p class="dd-komentar-isi">${esc(k.isi || '')}</p>
                     </div>
                 `;
             }).join('');
