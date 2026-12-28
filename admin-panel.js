@@ -141,6 +141,14 @@
         return raw;
     }
 
+    function getGaleriFirstPhoto(item) {
+        if (typeof window.parseGaleriPhotos === 'function') {
+            const list = window.parseGaleriPhotos(item);
+            if (list.length) return list[0];
+        }
+        return item?.foto_url || item?.foto || item?.file_id || '';
+    }
+
     // 1. ATUR PROFIL & KONTAK OSIS
     async function openProfilKontakModal() {
         if (!isAdminUtama()) return notify('Khusus Admin Utama.', true);
@@ -941,7 +949,7 @@
         });
     }
 
-    // 8. MODERASI TERPADU (3 TAB: PENGUMUMAN, GALERI, ASPIRASI)
+    // 8. MODERASI TERPADU (3 TAB: TAMPILAN SEPERTI POSTINGAN ASLI)
     async function openAdminModerasiTerpadu(defaultTab = 'pengumuman') {
         if (!isAdmin()) return notify('Khusus Admin.', true);
         let activeTab = defaultTab;
@@ -957,45 +965,73 @@
 
             let listHtml = '';
             if (activeTab === 'pengumuman') {
-                listHtml = peng.map(item => `
-                    <div class="p-3 rounded-xl border bg-white flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="font-bold truncate">${escapeHtml(item.judul || '-')}</p>
-                            <p class="text-[10px] text-slate-500 truncate">${escapeHtml(item.isi || '')}</p>
-                        </div>
-                        <div class="flex gap-1.5 shrink-0">
-                            <button type="button" data-mod-edit-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 font-black">Edit</button>
-                            <button type="button" data-mod-del-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
-                        </div>
-                    </div>
-                `).join('') || '<p class="text-slate-500 italic">Belum ada pengumuman.</p>';
+                listHtml = peng.map(item => {
+                    const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w800') : (item.foto_url || '');
+                    const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
+                    return `
+                        <article class="rounded-2xl border border-blue-200 bg-white overflow-hidden shadow-sm">
+                            ${thumb ? `<img src="${escapeHtml(thumb)}" class="w-full max-h-48 object-cover" loading="lazy">` : ''}
+                            <div class="p-3 space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Pengumuman')}</h4>
+                                        <p class="text-[10px] text-slate-500">ADMIN • ${escapeHtml(tgl)}</p>
+                                    </div>
+                                    <div class="flex gap-1.5 shrink-0">
+                                        <button type="button" data-mod-edit-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
+                                        <button type="button" data-mod-del-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(item.isi || '')}</p>
+                            </div>
+                        </article>
+                    `;
+                }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada pengumuman.</p>';
             } else if (activeTab === 'galeri') {
-                listHtml = gal.map(item => `
-                    <div class="p-3 rounded-xl border bg-white flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="font-bold truncate">${escapeHtml(item.judul || 'Kegiatan OSIS')}</p>
-                            <p class="text-[10px] text-slate-500">${escapeHtml(String(item.tanggal || item.created_at || '').slice(0, 10))}</p>
-                        </div>
-                        <div class="flex gap-1.5 shrink-0">
-                            <button type="button" data-mod-edit-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 font-black">Edit</button>
-                            <button type="button" data-mod-del-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
-                        </div>
-                    </div>
-                `).join('') || '<p class="text-slate-500 italic">Belum ada galeri.</p>';
+                listHtml = gal.map(item => {
+                    const firstPhoto = getGaleriFirstPhoto(item);
+                    const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w800') : firstPhoto;
+                    const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
+                    return `
+                        <article class="rounded-2xl border border-blue-200 bg-white overflow-hidden shadow-sm">
+                            ${thumb ? `<img src="${escapeHtml(thumb)}" class="w-full max-h-52 object-cover object-top" loading="lazy">` : ''}
+                            <div class="p-3 flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
+                                    <p class="text-[10px] text-slate-500">${escapeHtml(tgl)}</p>
+                                </div>
+                                <div class="flex gap-1.5 shrink-0">
+                                    <button type="button" data-mod-edit-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
+                                    <button type="button" data-mod-del-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada galeri.</p>';
             } else {
-                listHtml = (asp || []).map(item => `
-                    <div class="p-3 rounded-xl border bg-white space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="font-bold text-blue-950">${escapeHtml(item.judul || 'Aspirasi')}</p>
-                            <button type="button" data-mod-del-asp="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
-                        </div>
-                        <p class="text-slate-600 whitespace-pre-line">${escapeHtml(item.isi || '')}</p>
-                        <div class="flex gap-2">
-                            <input data-mod-balas-in="${item.id}" value="${escapeHtml(item.balasan_admin || '')}" placeholder="Balasan admin..." class="flex-1 p-2 border rounded-lg bg-white">
-                            <button type="button" data-mod-save-balas="${item.id}" class="px-3 rounded-lg bg-blue-600 text-white font-bold">Simpan</button>
-                        </div>
-                    </div>
-                `).join('') || '<p class="text-slate-500 italic">Belum ada aspirasi.</p>';
+                listHtml = (asp || []).map(item => {
+                    const pengirim = item.anonim ? 'Anonim' : (item.nama || 'Anggota');
+                    return `
+                        <article class="rounded-2xl border border-blue-200 bg-white p-3 space-y-2 shadow-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold text-blue-700">${escapeHtml(pengirim)}</span>
+                                <span class="text-[9px] text-slate-400">${escapeHtml(String(item.created_at || '').slice(0, 10))}</span>
+                            </div>
+                            <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Aspirasi')}</h4>
+                            <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(item.isi || '')}</p>
+                            <div class="p-2.5 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-extrabold text-blue-950">Balasan / Komentar OSIS</span>
+                                    <button type="button" data-mod-del-asp="${item.id}" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input data-mod-balas-in="${item.id}" value="${escapeHtml(item.balasan_admin || '')}" placeholder="Tulis balasan OSIS..." class="flex-1 p-2 border rounded-lg bg-white">
+                                    <button type="button" data-mod-save-balas="${item.id}" class="px-3 rounded-lg bg-blue-600 text-white font-bold">Simpan</button>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada aspirasi.</p>';
             }
 
             openAdminModal('Moderasi Terpadu OSIS', `
@@ -1005,7 +1041,7 @@
                         ${tabBtn('galeri', `Galeri (${gal.length})`)}
                         ${tabBtn('aspirasi', `Aspirasi (${(asp || []).length})`)}
                     </div>
-                    <div class="space-y-2">${listHtml}</div>
+                    <div class="space-y-2.5">${listHtml}</div>
                 </div>
             `);
 
