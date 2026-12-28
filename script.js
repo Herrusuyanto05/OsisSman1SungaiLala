@@ -17,6 +17,203 @@ const PortalState = {
     }
 };
 
+const PortalHistory = {
+    initialized: false,
+    fromPopState: false,
+    stack: [],
+    current: {
+        section: 'beranda',
+        pengurusSubTab: 'bidang',
+        infoSubTab: 'pengumuman',
+        overlays: []
+    }
+};
+
+function cloneNavState(extra = {}) {
+    return {
+        section: PortalHistory.current.section || 'beranda',
+        pengurusSubTab: PortalHistory.current.pengurusSubTab || 'bidang',
+        infoSubTab: PortalHistory.current.infoSubTab || 'pengumuman',
+        overlays: [...(PortalHistory.current.overlays || [])],
+        ...extra
+    };
+}
+
+function syncPortalHistory(mode = 'push', overlayAction = null) {
+    if (PortalHistory.fromPopState) return;
+
+    const overlays = [...(PortalHistory.current.overlays || [])];
+    if (overlayAction?.type === 'open' && overlayAction.id) {
+        const filtered = overlays.filter(x => x !== overlayAction.id);
+        filtered.push(overlayAction.id);
+        PortalHistory.current.overlays = filtered;
+    } else if (overlayAction?.type === 'close' && overlayAction.id) {
+        PortalHistory.current.overlays = overlays.filter(x => x !== overlayAction.id);
+    }
+
+    const snap = cloneNavState();
+    const entry = {
+        section: snap.section,
+        pengurusSubTab: snap.pengurusSubTab,
+        infoSubTab: snap.infoSubTab,
+        overlays: [...snap.overlays]
+    };
+
+    try {
+        if (!PortalHistory.initialized) {
+            PortalHistory.initialized = true;
+            PortalHistory.stack = [entry];
+            history.replaceState({ portalNav: entry }, '', window.location.href);
+            return;
+        }
+
+        if (mode === 'replace') {
+            PortalHistory.stack[PortalHistory.stack.length - 1] = entry;
+            history.replaceState({ portalNav: entry }, '', window.location.href);
+            return;
+        }
+
+        const prev = PortalHistory.stack[PortalHistory.stack.length - 1];
+        const same = prev &&
+            prev.section === entry.section &&
+            prev.pengurusSubTab === entry.pengurusSubTab &&
+            prev.infoSubTab === entry.infoSubTab &&
+            JSON.stringify(prev.overlays) === JSON.stringify(entry.overlays);
+
+        if (same) return;
+
+        PortalHistory.stack.push(entry);
+        history.pushState({ portalNav: entry }, '', window.location.href);
+    } catch (_) {}
+}
+
+function isOverlayVisible(el) {
+    if (!el || el.id === 'diskusiDetailModal' || el.id === 'galeriUploadModal' || el.id === 'imgLightboxModal') {
+        return false;
+    }
+    if (el.classList.contains('hidden')) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+    const pos = style.position;
+    if (pos !== 'fixed' && pos !== 'sticky') return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 120 && rect.height > 120;
+}
+
+function closeTopGenericOverlay() {
+    const candidates = Array.from(document.querySelectorAll('[id*="modal" i], [id*="popup" i], [id*="drawer" i], [role="dialog"]'))
+        .filter(isOverlayVisible);
+
+    if (!candidates.length) return false;
+    const topEl = candidates[candidates.length - 1];
+
+    const closeBtn = topEl.querySelector('[data-close], [id*="close" i], [aria-label*="close" i], [aria-label*="tutup" i]');
+    if (closeBtn && typeof closeBtn.click === 'function') {
+        closeBtn.click();
+        return true;
+    }
+
+    topEl.classList.add('hidden');
+    topEl.classList.remove('active', 'open', 'show');
+    return true;
+}
+
+function applyPortalNavState(entry) {
+    const target = entry || {
+        section: 'beranda',
+        pengurusSubTab: 'bidang',
+        infoSubTab: 'pengumuman',
+        overlays: []
+    };
+
+    PortalHistory.fromPopState = true;
+    try {
+        const prevOverlays = [...(PortalHistory.current.overlays || [])];
+        const nextOverlays = [...(target.overlays || [])];
+
+        PortalHistory.current = {
+            section: target.section || 'beranda',
+            pengurusSubTab: target.pengurusSubTab || 'bidang',
+            infoSubTab: target.infoSubTab || 'pengumuman',
+            overlays: nextOverlays
+        };
+
+        const removed = prevOverlays.filter(id => !nextOverlays.includes(id)).reverse();
+        let closedAny = false;
+
+        for (const id of removed) {
+            if (id === 'lightbox') {
+                tutupLightbox(true);
+                closedAny = true;
+            } else if (id === 'diskusi' && typeof window.closeDiskusiDetail === 'function') {
+                window.closeDiskusiDetail(true);
+                closedAny = true;
+            } else if (id === 'upload' && typeof window.closeGaleriUploadModal === 'function') {
+                window.closeGaleriUploadModal(true);
+                closedAny = true;
+            }
+        }
+
+        if (!closedAny) {
+            const lb = document.getElementById('imgLightboxModal');
+            if (lb && lb.classList.contains('active') && !nextOverlays.includes('lightbox')) {
+                tutupLightbox(true);
+                closedAny = true;
+            }
+            const dm = document.getElementById('diskusiDetailModal');
+            if (dm && !dm.classList.contains('hidden') && !nextOverlays.includes('diskusi') && typeof window.closeDiskusiDetail === 'function') {
+                window.closeDiskusiDetail(true);
+                closedAny = true;
+            }
+            const um = document.getElementById('galeriUploadModal');
+            if (um && !um.classList.contains('hidden') && !nextOverlays.includes('upload') && typeof window.closeGaleriUploadModal === 'function') {
+                window.closeGaleriUploadModal(true);
+                closedAny = true;
+            }
+            if (!closedAny) {
+                closeTopGenericOverlay();
+            }
+        }
+
+        showSection(PortalHistory.current.section, { skipHistory: true });
+        switchSubTabPengurus(PortalHistory.current.pengurusSubTab, { skipHistory: true });
+        switchSubTabInfo(PortalHistory.current.infoSubTab, { skipHistory: true });
+    } finally {
+        PortalHistory.fromPopState = false;
+    }
+}
+
+window.portalHistoryOpenOverlay = function (id) {
+    if (!id) return;
+    syncPortalHistory('push', { type: 'open', id });
+};
+
+window.portalHistoryCloseOverlay = function (id, fromPopState = false) {
+    if (!id) return;
+    if (fromPopState) {
+        PortalHistory.current.overlays = (PortalHistory.current.overlays || []).filter(x => x !== id);
+        return;
+    }
+    syncPortalHistory('replace', { type: 'close', id });
+};
+
+window.addEventListener('popstate', (event) => {
+    const stateObj = event.state?.portalNav;
+    if (stateObj) {
+        if (PortalHistory.stack.length > 1) {
+            PortalHistory.stack.pop();
+        }
+        applyPortalNavState(stateObj);
+        return;
+    }
+
+    if (PortalHistory.stack.length > 1) {
+        PortalHistory.stack.pop();
+        const fallback = PortalHistory.stack[PortalHistory.stack.length - 1];
+        applyPortalNavState(fallback);
+    }
+});
+
 function loadLocalCache() {
     try {
         const raw = localStorage.getItem(PORTAL_CONFIG.cacheKey);
@@ -211,8 +408,11 @@ async function sbRequest(table, query = '', options = {}) {
     return res.json();
 }
 
-function showSection(section) {
+function showSection(section, opts = {}) {
+    const prevSection = PortalHistory.current.section;
     localStorage.setItem('active_section', section);
+    PortalHistory.current.section = section;
+
     document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
     const target = document.getElementById('page-' + section);
     if (target) target.classList.remove('hidden');
@@ -227,10 +427,17 @@ function showSection(section) {
         activeBtn.classList.add('text-lime-600', 'font-black');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (!opts.skipHistory && PortalHistory.initialized && prevSection !== section) {
+        syncPortalHistory('push');
+    }
 }
 
-function switchSubTabPengurus(tab) {
+function switchSubTabPengurus(tab, opts = {}) {
+    const prevTab = PortalHistory.current.pengurusSubTab;
     localStorage.setItem('active_pengurus_subtab', tab);
+    PortalHistory.current.pengurusSubTab = tab;
+
     const btnBidang = document.getElementById('subtab-bidang');
     const btnProker = document.getElementById('subtab-proker-pengurus');
     const boxBidang = document.getElementById('container-bidang-osis');
@@ -243,10 +450,17 @@ function switchSubTabPengurus(tab) {
     if (btnProker) btnProker.className = tab === 'proker' ? aktifCls : matiCls;
     if (boxBidang) boxBidang.classList.toggle('hidden', tab !== 'bidang');
     if (boxProker) boxProker.classList.toggle('hidden', tab !== 'proker');
+
+    if (!opts.skipHistory && PortalHistory.initialized && prevTab !== tab) {
+        syncPortalHistory('push');
+    }
 }
 
-function switchSubTabInfo(tab) {
+function switchSubTabInfo(tab, opts = {}) {
+    const prevTab = PortalHistory.current.infoSubTab;
     localStorage.setItem('active_info_subtab', tab);
+    PortalHistory.current.infoSubTab = tab;
+
     const btnPeng = document.getElementById('subtab-pengumuman');
     const btnGal  = document.getElementById('subtab-galeri');
     const boxPeng = document.getElementById('container-berita-osis');
@@ -259,6 +473,10 @@ function switchSubTabInfo(tab) {
     if (btnGal)  btnGal.className  = tab === 'galeri' ? aktifCls : matiCls;
     if (boxPeng) boxPeng.classList.toggle('hidden', tab !== 'pengumuman');
     if (boxGal)  boxGal.classList.toggle('hidden', tab !== 'galeri');
+
+    if (!opts.skipHistory && PortalHistory.initialized && prevTab !== tab) {
+        syncPortalHistory('push');
+    }
 }
 
 function setSlotFoto(imgId, placeholderOrIconId, srcOrDriveId, isLogo = false) {
@@ -676,13 +894,15 @@ function bukaLightbox(src) {
     if (!modal || !img) return;
     img.src = src;
     modal.classList.add('active');
+    window.portalHistoryOpenOverlay('lightbox');
 }
 
-function tutupLightbox() {
+function tutupLightbox(fromPopState = false) {
     const modal = document.getElementById('imgLightboxModal');
     const img = document.getElementById('imgLightboxContent');
     if (modal) modal.classList.remove('active');
     if (img) img.src = '';
+    window.portalHistoryCloseOverlay('lightbox', fromPopState);
 }
 
 document.addEventListener('keydown', (e) => {
@@ -841,9 +1061,21 @@ document.addEventListener('DOMContentLoaded', () => {
     cekSesiUI();
     renderAllFromCache();
 
-    switchSubTabPengurus(localStorage.getItem('active_pengurus_subtab') || 'bidang');
-    switchSubTabInfo(localStorage.getItem('active_info_subtab') || 'pengumuman');
-    showSection(localStorage.getItem('active_section') || 'beranda');
+    const initSection = localStorage.getItem('active_section') || 'beranda';
+    const initPengurusTab = localStorage.getItem('active_pengurus_subtab') || 'bidang';
+    const initInfoTab = localStorage.getItem('active_info_subtab') || 'pengumuman';
+
+    PortalHistory.current = {
+        section: initSection,
+        pengurusSubTab: initPengurusTab,
+        infoSubTab: initInfoTab,
+        overlays: []
+    };
+
+    switchSubTabPengurus(initPengurusTab, { skipHistory: true });
+    switchSubTabInfo(initInfoTab, { skipHistory: true });
+    showSection(initSection, { skipHistory: true });
+    syncPortalHistory('replace');
 
     syncAllFromSupabase();
 });
