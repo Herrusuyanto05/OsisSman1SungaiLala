@@ -1,4 +1,4 @@
-const CACHE_NAME = 'osis-sman1-sungailala-v1';
+const CACHE_NAME = 'osis-sman1-sungailala-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
