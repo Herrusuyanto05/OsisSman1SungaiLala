@@ -159,7 +159,7 @@
 
                     <div class="space-y-2 flex-1 min-h-0 flex flex-col">
                         <p class="font-black text-blue-950 shrink-0">Komentar & Balasan</p>
-                        <div id="diskusiKomentarList" class="space-y-2 flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1"></div>
+                        <div id="diskusiKomentarList" class="space-y-1.5 flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1"></div>
                     </div>
                 </div>
 
@@ -222,12 +222,12 @@
         }
 
         listEl.innerHTML = items.map(k => `
-            <div class="p-3 rounded-2xl border border-slate-200 bg-white space-y-1">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-black text-blue-950">${esc(k.nama_pengirim || 'Pengguna')}</span>
-                    <span class="text-[10px] text-slate-400">${esc((k.created_at || '').slice(0, 10))}</span>
+            <div class="px-3 py-2 rounded-xl border border-slate-200 bg-white space-y-0.5">
+                <div class="flex items-center justify-between gap-2 text-[10px] leading-tight">
+                    <span class="font-medium text-slate-500 truncate">${esc(k.nama_pengirim || 'Pengguna')}</span>
+                    <span class="text-slate-400 shrink-0">${esc((k.created_at || '').slice(0, 10))}</span>
                 </div>
-                <p class="text-slate-700 whitespace-pre-line">${esc(k.isi || '')}</p>
+                <p class="text-xs text-slate-800 whitespace-pre-line leading-snug">${esc(k.isi || '')}</p>
             </div>
         `).join('');
 
@@ -503,13 +503,13 @@
             <div class="space-y-1.5 pt-2 border-t border-slate-100 max-h-48 overflow-y-auto overscroll-contain pr-1">
                 <p class="text-[10px] font-black uppercase text-slate-500 sticky top-0 bg-white py-0.5 z-10">Komentar (${list.length})</p>
                 ${list.map((k, idx) => `
-                    <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 text-[10px]">
-                                <span class="font-black text-blue-950">${esc(k.nama_pengirim || 'Pengguna')}</span>
-                                <span class="text-slate-400">${esc((k.created_at || '').slice(0, 10))}</span>
+                    <div class="flex items-start justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                            <div class="flex items-center gap-2 text-[10px] leading-tight">
+                                <span class="font-medium text-slate-500 truncate">${esc(k.nama_pengirim || 'Pengguna')}</span>
+                                <span class="text-slate-400 shrink-0">${esc((k.created_at || '').slice(0, 10))}</span>
                             </div>
-                            <p class="text-[11px] text-slate-700 whitespace-pre-line mt-0.5">${esc(k.isi || '')}</p>
+                            <p class="text-[11px] text-slate-700 whitespace-pre-line leading-snug">${esc(k.isi || '')}</p>
                         </div>
                         <button type="button"
                             data-del-komentar-id="${esc(k.id ?? '')}"
@@ -517,7 +517,7 @@
                             data-del-komentar-idx="${idx}"
                             data-del-legacy="${k.isLegacyBalasan ? '1' : '0'}"
                             data-del-ref-id="${esc(item?.id ?? '')}"
-                            class="admin-btn-hapus-komentar px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold hover:bg-rose-600 hover:text-white shrink-0">
+                            class="admin-btn-hapus-komentar px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold hover:bg-rose-600 hover:text-white shrink-0">
                             Hapus
                         </button>
                     </div>
@@ -544,7 +544,9 @@
             const tanggal = String(item?.tanggal || item?.created_at || '').slice(0, 10);
             const rawIsi = item?.isi || item?.deskripsi || item?.keterangan || '';
             const parsed = tipe === 'aspirasi' ? splitPengirimDariIsi(rawIsi) : { isiBersih: rawIsi.trim(), pengirim: '' };
-            const pengirim = item?.pengirim || parsed.pengirim || (tipe === 'aspirasi' ? (item?.anonim ? 'Anonim' : `${item?.nama || 'Siswa'} (${item?.kelas || '-'})`) : 'OSIS SMAN 1 Sungai Lala');
+            const pengirim = item?.pengirim
+                || parsed.pengirim
+                || (tipe === 'aspirasi' ? (item?.anonim ? 'Anonim' : (item?.nama || 'Siswa')) : 'OSIS SMAN 1 Sungai Lala');
 
             const photos = tipe === 'galeri' ? parseFotoList(item) : (item?.foto_url ? [driveThumbUrl(item.foto_url, 'w800')] : []);
             const cover = photos[0] ? driveThumbUrl(photos[0], 'w800') : '';
@@ -562,7 +564,7 @@
                 <article class="bg-white rounded-2xl border-2 border-slate-200 p-3.5 space-y-2.5 shadow-sm">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="text-[10px] font-extrabold text-blue-700">${idx + 1}. ${esc(pengirim)} ${tanggal ? `• ${esc(tanggal)}` : ''}</p>
+                            <p class="text-[10px] font-medium text-slate-500">${idx + 1}. ${esc(pengirim)} ${tanggal ? `• ${esc(tanggal)}` : ''}</p>
                             <h4 class="text-xs font-black text-slate-900 mt-0.5">${esc(judul)}</h4>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -681,7 +683,7 @@
                             tipe: 'aspirasi',
                             ref_id: String(id),
                             nama_pengirim: user?.nama || 'OSIS SMAN 1 Sungai Lala',
-                            role_pengirim: 'ADMIN',
+                            role_pengirim: 'HIDDEN',
                             isi
                         }])
                     });
