@@ -149,6 +149,24 @@
         return item?.foto_url || item?.foto || item?.file_id || '';
     }
 
+    function bukaLightboxDariAdmin(src) {
+        if (!src) return;
+        const lb = document.getElementById('imgLightboxModal');
+        const img = document.getElementById('imgLightboxContent');
+        if (lb && img) {
+            lb.style.zIndex = '2147483647';
+            img.src = src;
+            lb.classList.add('active');
+            if (typeof window.portalHistoryOpenOverlay === 'function') {
+                window.portalHistoryOpenOverlay('lightbox');
+            }
+            return;
+        }
+        if (typeof window.bukaLightbox === 'function') {
+            window.bukaLightbox(src);
+        }
+    }
+
     // 1. ATUR PROFIL & KONTAK OSIS
     async function openProfilKontakModal() {
         if (!isAdminUtama()) return notify('Khusus Admin Utama.', true);
@@ -967,10 +985,11 @@
             if (activeTab === 'pengumuman') {
                 listHtml = peng.map(item => {
                     const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w800') : (item.foto_url || '');
+                    const full = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w1600') : (item.foto_url || '');
                     const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
                     return `
                         <article class="rounded-2xl border border-blue-200 bg-white overflow-hidden shadow-sm">
-                            ${thumb ? `<img src="${escapeHtml(thumb)}" class="w-full max-h-48 object-cover" loading="lazy">` : ''}
+                            ${thumb ? `<img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" class="mod-foto-klik w-full max-h-48 object-cover cursor-zoom-in" loading="lazy">` : ''}
                             <div class="p-3 space-y-2">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
@@ -991,10 +1010,11 @@
                 listHtml = gal.map(item => {
                     const firstPhoto = getGaleriFirstPhoto(item);
                     const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w800') : firstPhoto;
+                    const full = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w1600') : firstPhoto;
                     const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
                     return `
                         <article class="rounded-2xl border border-blue-200 bg-white overflow-hidden shadow-sm">
-                            ${thumb ? `<img src="${escapeHtml(thumb)}" class="w-full max-h-52 object-cover object-top" loading="lazy">` : ''}
+                            ${thumb ? `<img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" class="mod-foto-klik w-full max-h-52 object-cover object-top cursor-zoom-in" loading="lazy">` : ''}
                             <div class="p-3 flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
@@ -1044,6 +1064,13 @@
                     <div class="space-y-2.5">${listHtml}</div>
                 </div>
             `);
+
+            document.querySelectorAll('#adminModalBody .mod-foto-klik').forEach(imgEl => {
+                imgEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    bukaLightboxDariAdmin(imgEl.dataset.full || imgEl.currentSrc || imgEl.src);
+                });
+            });
 
             document.querySelectorAll('[data-mod-tab]').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.modTab; renderTab(); }));
 
