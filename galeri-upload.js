@@ -139,10 +139,10 @@
             </div>
         `;
 
-        modal.addEventListener('click', closeModal);
+        modal.addEventListener('click', () => closeModal(false));
         document.body.appendChild(modal);
 
-        document.getElementById('galeriUploadClose').addEventListener('click', closeModal);
+        document.getElementById('galeriUploadClose').addEventListener('click', () => closeModal(false));
 
         const fileInput = document.getElementById('galeriFileInput');
 
@@ -195,7 +195,7 @@
                 document.getElementById('galeriJudulInput').value = '';
                 fileInput.value = '';
                 clearSelectedFiles();
-                closeModal();
+                closeModal(false);
                 notify(fotoList.length > 1 ? `Album ${fotoList.length} foto berhasil diupload.` : 'Foto galeri berhasil diupload.');
 
                 if (typeof window.syncAllFromSupabase === 'function') {
@@ -215,12 +215,18 @@
     function openModal() {
         const modal = ensureModal();
         modal.classList.remove('hidden');
+        if (typeof window.portalHistoryOpenOverlay === 'function') {
+            window.portalHistoryOpenOverlay('upload');
+        }
         setTimeout(() => document.getElementById('galeriJudulInput')?.focus(), 80);
     }
 
-    function closeModal() {
+    function closeModal(fromPopState = false) {
         const modal = document.getElementById('galeriUploadModal');
         if (modal) modal.classList.add('hidden');
+        if (typeof window.portalHistoryCloseOverlay === 'function') {
+            window.portalHistoryCloseOverlay('upload', fromPopState);
+        }
     }
 
     function bindTrigger() {
@@ -240,6 +246,7 @@
     }
 
     window.openGaleriUploadModal = openModal;
+    window.closeGaleriUploadModal = closeModal;
 
     document.addEventListener('DOMContentLoaded', () => {
         bindTrigger();
