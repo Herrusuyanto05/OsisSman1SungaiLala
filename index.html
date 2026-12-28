@@ -302,23 +302,23 @@
 
             <!-- Profil & Menu Setelah Login -->
             <div id="box-user-aktif" class="hidden space-y-4">
-                <!-- 2 Kotak Terpisah Sejajar (Tanpa Pembungkus Lebar) -->
+                <!-- 2 Kotak Terpisah Sejajar (Foto Full Kotak + Pensil Sudut | Identitas Rata Tengah + Motif Daun) -->
                 <div class="flex items-stretch gap-3.5">
-                    <!-- Kotak Foto -->
-                    <div class="bg-white rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm flex flex-col items-center justify-center gap-1.5 shrink-0">
-                        <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-blue-50 border-2 border-stabiloBorder overflow-hidden flex items-center justify-center text-blue-300 text-3xl">
-                            <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
-                            <i id="icon-profil-user" class="fa-solid fa-user"></i>
-                        </div>
-                        <button type="button" onclick="gantiFotoProfil()" class="text-[10px] font-bold text-blue-600 hover:text-blue-800 underline">
-                            Ganti Foto
+                    <!-- Kotak Foto Full -->
+                    <div class="relative w-32 sm:w-36 min-h-[144px] rounded-2xl bg-blue-50 border-2 border-stabiloBorder shadow-sm overflow-hidden shrink-0 flex items-center justify-center text-blue-300 text-4xl">
+                        <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
+                        <i id="icon-profil-user" class="fa-solid fa-user"></i>
+                        <button type="button" onclick="gantiFotoProfil()" title="Ganti Foto" aria-label="Ganti Foto"
+                            class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/95 hover:bg-stabilo text-blue-950 border border-stabiloBorder shadow flex items-center justify-center text-xs transition">
+                            <i class="fa-solid fa-pencil"></i>
                         </button>
                     </div>
-                    <!-- Kotak Identitas -->
-                    <div class="flex-1 min-w-0 bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm flex flex-col justify-center space-y-1">
-                        <h3 id="profil-nama-user" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">-</h3>
-                        <p id="profil-meta-user" class="text-xs text-slate-500 font-semibold break-words">-</p>
-                        <span id="badge-role-user" class="inline-block w-fit bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
+                    <!-- Kotak Identitas Rata Tengah + Motif Daun Hijau -->
+                    <div class="relative flex-1 min-w-0 rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm overflow-hidden flex flex-col items-center justify-center text-center space-y-1 bg-stabiloBg"
+                        style="background-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22 viewBox=%220 0 120 120%22%3E%3Cg fill=%22%2384cc16%22 fill-opacity=%220.16%22%3E%3Cpath d=%22M18 28c14-14 34-12 42 4-14 14-34 12-42-4z%22/%3E%3Cpath d=%22M98 22c-6 18-24 26-40 20 6-18 24-26 40-20z%22/%3E%3Cpath d=%22M24 94c4-18 22-28 38-22-4 18-22 28-38 22z%22/%3E%3Cpath d=%22M104 92c-16 6-34-2-40-18 16-6 34 2 40 18z%22/%3E%3C/g%3E%3C/svg%3E'); background-size: 120px 120px;">
+                        <h3 id="profil-nama-user" class="relative z-10 text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">-</h3>
+                        <p id="profil-meta-user" class="relative z-10 text-xs text-slate-600 font-semibold break-words">-</p>
+                        <span id="badge-role-user" class="relative z-10 inline-block w-fit bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
                     </div>
                 </div>
 
