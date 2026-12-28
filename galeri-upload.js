@@ -16,6 +16,38 @@
         });
     }
 
+    function syncGaleriCards() {
+        const list = (typeof PortalState !== 'undefined' && Array.isArray(PortalState.cache?.galeri))
+            ? PortalState.cache.galeri
+            : [];
+        const pageInfo = document.getElementById('page-info') || document.body;
+
+        pageInfo.querySelectorAll('img').forEach(img => {
+            const card = img.closest('[data-galeri-id], .galeri-card, .bg-white.rounded-2xl, .bg-white.rounded-3xl, article');
+            const id = card?.dataset?.galeriId;
+            const judulCard = (card?.querySelector('h3, h4, .font-black, .font-bold')?.textContent || '').trim();
+
+            const match = list.find(g =>
+                (id && String(g.id) === String(id)) ||
+                (judulCard && g.judul === judulCard)
+            );
+            const srcValid = match?.foto || img.dataset.src || img.getAttribute('data-foto') || '';
+
+            if (!img.dataset.galeriErrFix) {
+                img.dataset.galeriErrFix = '1';
+                img.addEventListener('error', () => {
+                    if (srcValid && img.src !== srcValid) {
+                        img.src = srcValid;
+                    }
+                });
+            }
+
+            if ((!img.getAttribute('src') || (img.complete && img.naturalWidth === 0)) && srcValid) {
+                img.src = srcValid;
+            }
+        });
+    }
+
     function ensureModal() {
         let modal = document.getElementById('galeriUploadModal');
         if (modal) return modal;
@@ -113,9 +145,10 @@
                 previewWrap.classList.add('hidden');
                 closeModal();
                 notify('Foto galeri berhasil diupload.');
+                syncGaleriCards();
 
                 if (typeof window.syncAllFromSupabase === 'function') {
-                    window.syncAllFromSupabase().catch(() => {});
+                    window.syncAllFromSupabase().then(syncGaleriCards).catch(() => {});
                 }
             } catch (err) {
                 notify('Gagal upload galeri: ' + (err.message || err), true);
@@ -153,6 +186,7 @@
                 }, true);
             }
         });
+        syncGaleriCards();
     }
 
     window.openGaleriUploadModal = openModal;
