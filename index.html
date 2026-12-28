@@ -302,15 +302,24 @@
 
             <!-- Profil & Menu Setelah Login -->
             <div id="box-user-aktif" class="hidden space-y-4">
-                <div class="bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm flex items-center justify-between gap-3">
-                    <div class="space-y-0.5">
-                        <h3 id="profil-nama-user" class="text-sm font-extrabold text-slate-900">-</h3>
-                        <p id="profil-meta-user" class="text-[11px] text-slate-500 font-medium">-</p>
-                        <span id="badge-role-user" class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase mt-1">SISWA</span>
+                <!-- Kartu Profil 2 Kolom (1:2) -->
+                <div class="bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm grid grid-cols-3 gap-3 items-center">
+                    <!-- Kolom 1: Foto Profil -->
+                    <div class="col-span-1 flex flex-col items-center gap-1.5">
+                        <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-blue-50 border-2 border-stabiloBorder overflow-hidden flex items-center justify-center text-blue-300 text-3xl shrink-0">
+                            <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
+                            <i id="icon-profil-user" class="fa-solid fa-user"></i>
+                        </div>
+                        <button type="button" onclick="gantiFotoProfil()" class="text-[10px] font-bold text-blue-600 hover:text-blue-800 underline">
+                            Ganti Foto
+                        </button>
                     </div>
-                    <button onclick="logoutPortal()" class="bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 font-bold px-3 py-2 rounded-xl text-xs transition shrink-0">
-                        <i class="fa-solid fa-power-off mr-1"></i> Keluar
-                    </button>
+                    <!-- Kolom 2: Identitas (2 bagian) -->
+                    <div class="col-span-2 space-y-1 min-w-0">
+                        <h3 id="profil-nama-user" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">-</h3>
+                        <p id="profil-meta-user" class="text-xs text-slate-500 font-semibold break-words">-</p>
+                        <span id="badge-role-user" class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
+                    </div>
                 </div>
 
                 <!-- Slot Menu Khusus Admin Utama (Herru) -->
@@ -365,6 +374,11 @@
                     Belum ada data kontak yang diatur Admin Utama.
                 </div>
             </div>
+
+            <!-- Tombol Keluar di Paling Bawah (muncul saat sudah login) -->
+            <button id="btn-logout-bawah" onclick="logoutPortal()" class="hidden w-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border-2 border-rose-200 font-extrabold py-3 rounded-2xl text-xs uppercase tracking-wide transition shadow-sm">
+                <i class="fa-solid fa-power-off mr-1.5"></i> Keluar / Logout
+            </button>
         </section>
 
         <!-- FOOTER MENGALIR (IKUT BERGULIR DI BAWAH KONTEN) -->
