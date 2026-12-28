@@ -471,8 +471,9 @@ function sanitizeFileSegment(val) {
 }
 
 function buildProfilFileName(user) {
+    const namaClean = sanitizeFileSegment(user?.nama) || 'AKUN';
     const idClean = sanitizeFileSegment(user?.nisn || user?.id) || 'NOID';
-    return `${idClean}.jpg`;
+    return `${namaClean}+${idClean}.jpg`;
 }
 
 function parseGaleriPhotos(item) {
@@ -1177,19 +1178,28 @@ async function gantiFotoProfil() {
             };
 
             localStorage.setItem('user_login', JSON.stringify(updatedUser));
+            if (user.nisn) {
+                localStorage.setItem(`osis_foto_profil_${user.nisn}`, fotoUrl);
+            }
             PortalState.user = updatedUser;
             setProfilUserPhoto(updatedUser);
 
             if (user.nisn) {
-                await sbRequest(
-                    'akun_osis',
-                    `?nisn=eq.${encodeURIComponent(user.nisn)}`,
-                    {
-                        method: 'PATCH',
-                        headers: { Prefer: 'return=minimal' },
-                        body: JSON.stringify({ foto_profil: fotoUrl })
-                    }
-                ).catch(() => null);
+                try {
+                    await sbRequest(
+                        'akun_osis',
+                        `?nisn=eq.${encodeURIComponent(user.nisn)}`,
+                        {
+                            method: 'PATCH',
+                            headers: { Prefer: 'return=minimal' },
+                            body: JSON.stringify({ foto_profil: fotoUrl })
+                        }
+                    );
+                } catch (dbErr) {
+                    console.warn('PATCH akun_osis gagal:', dbErr);
+                    window.tampilNotif?.('Foto terupload ke Drive, tapi gagal simpan ke DB akun (cek kolom/RLS foto_profil).', 'error');
+                    return;
+                }
             }
 
             window.tampilNotif?.('Foto profil berhasil diperbarui.', 'ok');
@@ -1315,23 +1325,16 @@ async function handleLogin(event) {
             throw new Error('NISN / ID Akun atau password tidak sesuai.');
         }
 
-        const prevRaw = localStorage.getItem('user_login');
-        let prevFoto = '';
-        if (prevRaw) {
-            try {
-                const prevUser = JSON.parse(prevRaw);
-                if (prevUser?.nisn === rows[0].nisn) {
-                    prevFoto = prevUser.foto_profil || prevUser.foto || '';
-                }
-            } catch (_) {}
-        }
+        const cachedFoto = rows[0].nisn
+            ? (localStorage.getItem(`osis_foto_profil_${rows[0].nisn}`) || '')
+            : '';
 
         const user = {
             nisn: rows[0].nisn,
             nama: rows[0].nama,
             kelas: rows[0].kelas || '',
             role: String(rows[0].role || 'SISWA').toUpperCase(),
-            foto_profil: rows[0].foto_profil || prevFoto || '',
+            foto_profil: rows[0].foto_profil || cachedFoto || '',
             foto_updated_at: Date.now()
         };
         localStorage.setItem('user_login', JSON.stringify(user));
