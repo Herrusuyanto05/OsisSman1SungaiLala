@@ -1,4 +1,6 @@
 (function () {
+    let pendingDelete = null;
+
     function notify(msg, isErr = false) {
         if (typeof window.tampilNotif === 'function') {
             window.tampilNotif(msg, isErr ? 'error' : 'ok');
@@ -7,7 +9,7 @@
         alert((isErr ? 'Gagal: ' : '') + msg);
     }
 
-    function compressImageFile(file, maxWidth = 1080, quality = 0.78) {
+    function compressImageFile(file, maxWidth = 960, quality = 0.72) {
         return new Promise((resolve, reject) => {
             const url = URL.createObjectURL(file);
             const img = new Image();
@@ -37,7 +39,20 @@
         });
     }
 
-    function ensureModal() {
+    function clearGaleriCache() {
+        try {
+            if (typeof PortalState !== 'undefined' && PortalState.cache) {
+                PortalState.cache.galeri = [];
+            }
+            Object.keys(localStorage).forEach(k => {
+                if (k.toLowerCase().includes('galeri') || k.toLowerCase().includes('osis')) {
+                    if (k.toLowerCase().includes('galeri')) localStorage.removeItem(k);
+                }
+            });
+        } catch {}
+    }
+
+    function ensureUploadModal() {
         let modal = document.getElementById('galeriUploadModal');
         if (modal) return modal;
 
@@ -81,9 +96,9 @@
             </div>
         `;
 
-        modal.addEventListener('click', closeModal);
+        modal.addEventListener('click', closeUploadModal);
         document.body.appendChild(modal);
-        document.getElementById('galeriUploadClose').addEventListener('click', closeModal);
+        document.getElementById('galeriUploadClose').addEventListener('click', closeUploadModal);
 
         const fileInput = document.getElementById('galeriFileInput');
         const previewWrap = document.getElementById('galeriPreviewWrap');
@@ -96,7 +111,7 @@
                 return;
             }
             try {
-                const compressed = await compressImageFile(f, 900, 0.75);
+                const compressed = await compressImageFile(f, 900, 0.72);
                 previewImg.src = compressed;
                 previewWrap.classList.remove('hidden');
             } catch {
@@ -115,7 +130,7 @@
             btn.textContent = 'Mengompres & upload...';
 
             try {
-                const fotoData = await compressImageFile(file, 1080, 0.78);
+                const fotoData = await compressImageFile(file, 960, 0.72);
                 const tanggal = new Date().toISOString().slice(0, 10);
 
                 if (typeof window.sbRequest !== 'function') {
@@ -128,6 +143,7 @@
                     body: JSON.stringify([{ judul, foto: fotoData, tanggal }])
                 });
 
+                clearGaleriCache();
                 if (typeof window.syncAllFromSupabase === 'function') {
                     await window.syncAllFromSupabase();
                 }
@@ -135,7 +151,7 @@
                 document.getElementById('galeriJudulInput').value = '';
                 fileInput.value = '';
                 previewWrap.classList.add('hidden');
-                closeModal();
+                closeUploadModal();
                 notify('Foto galeri berhasil diupload.');
             } catch (err) {
                 notify('Gagal upload galeri: ' + (err.message || err), true);
@@ -148,14 +164,78 @@
         return modal;
     }
 
-    function openModal() {
-        const modal = ensureModal();
+    function ensureDeleteModal() {
+        let modal = document.getElementById('galeriDeleteModal');
+        if (modal) return modal;
+
+        modal = document.createElement('div');
+        modal.id = 'galeriDeleteModal';
+        modal.className = 'fixed inset-0 z-[90] hidden bg-slate-950/60 flex items-center justify-center p-4';
+        modal.innerHTML = `
+            <div class="bg-white w-full max-w-sm rounded-3xl border-2 border-rose-200 shadow-2xl p-5 space-y-4" onclick="event.stopPropagation()">
+                <div class="space-y-1">
+                    <h3 class="text-sm font-black text-rose-700">Hapus Foto Galeri</h3>
+                    <p id="galeriDeleteText" class="text-xs text-slate-600">Yakin ingin menghapus foto galeri ini?</p>
+                </div>
+                <div class="flex gap-2 justify-end">
+                    <button type="button" id="btnBatalHapusGaleri" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">
+                        Batal
+                    </button>
+                    <button type="button" id="btnKonfirmHapusGaleri" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black">
+                        Ya, Hapus
+                    </button>
+                </div>
+            </div>
+        `;
+        modal.addEventListener('click', closeDeleteModal);
+        document.body.appendChild(modal);
+
+        document.getElementById('btnBatalHapusGaleri').addEventListener('click', closeDeleteModal);
+        document.getElementById('btnKonfirmHapusGaleri').addEventListener('click', async () => {
+            if (!pendingDelete) return;
+            const { btn, judul } = pendingDelete;
+            closeDeleteModal();
+
+            const origConfirm = window.confirm;
+            window.confirm = () => true;
+            try {
+                btn.dataset.skipCustomConfirm = '1';
+                btn.click();
+                clearGaleriCache();
+                if (typeof window.syncAllFromSupabase === 'function') {
+                    setTimeout(() => window.syncAllFromSupabase().catch(() => {}), 400);
+                }
+                notify(`Foto "${judul || 'galeri'}" dihapus.`);
+            } finally {
+                window.confirm = origConfirm;
+            }
+        });
+
+        return modal;
+    }
+
+    function openUploadModal() {
+        const modal = ensureUploadModal();
         modal.classList.remove('hidden');
         setTimeout(() => document.getElementById('galeriJudulInput')?.focus(), 80);
     }
 
-    function closeModal() {
+    function closeUploadModal() {
         const modal = document.getElementById('galeriUploadModal');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function openDeleteModal(btn, judul) {
+        pendingDelete = { btn, judul };
+        const modal = ensureDeleteModal();
+        document.getElementById('galeriDeleteText').textContent =
+            judul ? `Hapus foto galeri "${judul}"?` : 'Hapus foto galeri ini?';
+        modal.classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+        pendingDelete = null;
+        const modal = document.getElementById('galeriDeleteModal');
         if (modal) modal.classList.add('hidden');
     }
 
@@ -165,34 +245,58 @@
             if (img.dataset.errBound) return;
             img.dataset.errBound = '1';
             img.addEventListener('error', () => {
-                img.classList.add('opacity-60');
-                img.alt = 'Foto gagal dimuat';
+                img.classList.add('hidden');
+                const wrap = img.parentElement;
+                if (wrap && !wrap.querySelector('.galeri-broken-note')) {
+                    const note = document.createElement('div');
+                    note.className = 'galeri-broken-note p-4 text-center text-[11px] text-slate-500 bg-slate-100 rounded-xl';
+                    note.textContent = 'Foto lama tidak dapat dimuat — hapus lalu upload ulang.';
+                    wrap.appendChild(note);
+                }
             });
         });
     }
 
-    function bindTrigger() {
-        const pageInfo = document.getElementById('page-info') || document.body;
-        pageInfo.querySelectorAll('button, a, label').forEach(el => {
-            if (el.dataset.galeriUploadBound) return;
+    function bindTriggers() {
+        const root = document.body;
+        root.querySelectorAll('button, a, label').forEach(el => {
+            if (el.dataset.galeriBound) return;
             const txt = (el.textContent || '').trim().toLowerCase();
-            if (txt.includes('upload') && (txt.includes('galeri') || txt.includes('foto') || el.closest('[id*="galeri"], [data-tab="galeri"], #page-info'))) {
-                el.dataset.galeriUploadBound = '1';
+
+            if (txt.includes('upload') && (txt.includes('galeri') || txt.includes('foto') || txt.includes('drive'))) {
+                el.dataset.galeriBound = '1';
                 el.addEventListener('click', (ev) => {
                     ev.preventDefault();
                     ev.stopImmediatePropagation();
-                    openModal();
+                    openUploadModal();
+                }, true);
+                return;
+            }
+
+            const inKelolaGaleri = !!(el.closest('[id*="galeri"], [class*="galeri"]') || (el.textContent || '').includes('Hapus'));
+            if (inKelolaGaleri && txt === 'hapus') {
+                el.dataset.galeriBound = '1';
+                el.addEventListener('click', (ev) => {
+                    if (el.dataset.skipCustomConfirm === '1') {
+                        el.dataset.skipCustomConfirm = '';
+                        return;
+                    }
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                    const row = el.closest('div, li, tr');
+                    const judul = row?.querySelector('span, p, strong, h4')?.textContent?.replace(/hapus/i, '').trim() || '';
+                    openDeleteModal(el, judul);
                 }, true);
             }
         });
         fixBrokenGalleryImages();
     }
 
-    window.openGaleriUploadModal = openModal;
+    window.openGaleriUploadModal = openUploadModal;
 
     document.addEventListener('DOMContentLoaded', () => {
-        bindTrigger();
-        const obs = new MutationObserver(bindTrigger);
+        bindTriggers();
+        const obs = new MutationObserver(bindTriggers);
         obs.observe(document.body, { childList: true, subtree: true });
     });
 })();
