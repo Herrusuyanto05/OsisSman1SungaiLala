@@ -170,6 +170,62 @@
         }
     }
 
+    async function fetchKomentarPostingan() {
+        const tables = ['komentar_osis', 'komentar_postingan', 'komentar_galeri', 'komentar_pengumuman'];
+        for (const tbl of tables) {
+            const rows = await sbRequest(tbl, '?select=*&order=created_at.asc&limit=500').catch(() => null);
+            if (Array.isArray(rows)) {
+                return { table: tbl, rows };
+            }
+        }
+        return { table: 'komentar_osis', rows: [] };
+    }
+
+    function filterKomentarUntukItem(komentarRows, tipe, itemId) {
+        const targetId = String(itemId ?? '');
+        if (!targetId || !Array.isArray(komentarRows)) return [];
+        return komentarRows.filter(k => {
+            const refId = String(k.target_id ?? k.post_id ?? k.item_id ?? k.referensi_id ?? k.pengumuman_id ?? k.galeri_id ?? '');
+            if (refId !== targetId) return false;
+            const rawTipe = String(k.tipe ?? k.jenis ?? k.target_tipe ?? k.kategori ?? '').toLowerCase();
+            if (!rawTipe) {
+                if (tipe === 'pengumuman' && k.pengumuman_id != null) return true;
+                if (tipe === 'galeri' && k.galeri_id != null) return true;
+                return true;
+            }
+            if (tipe === 'pengumuman') return rawTipe.includes('peng') || rawTipe.includes('berita') || rawTipe.includes('info');
+            if (tipe === 'galeri') return rawTipe.includes('gal');
+            return rawTipe === tipe;
+        });
+    }
+
+    function renderKomentarBlock(komentarList) {
+        const itemsHtml = komentarList.map(k => {
+            const nama = k.nama || k.penulis || k.user_nama || 'Anggota';
+            const tgl = String(k.tanggal || k.created_at || '').slice(0, 10);
+            const isi = k.isi || k.komentar || k.teks || '';
+            return `
+                <div class="rounded-xl border border-lime-500 bg-white px-3 py-2 flex items-start justify-between gap-2">
+                    <div class="min-w-0 space-y-0.5">
+                        <p class="text-[10px] font-black text-blue-950 truncate">${escapeHtml(nama)}</p>
+                        <p class="text-[11px] text-slate-800 whitespace-pre-line break-words">${escapeHtml(isi)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${tgl ? `<span class="text-[9px] font-semibold text-slate-500">${escapeHtml(tgl)}</span>` : ''}
+                        <button type="button" data-mod-del-komen="${escapeHtml(k.id ?? '')}" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        return `
+            <div class="pt-2 border-t border-lime-200 space-y-1.5">
+                <p class="text-[11px] font-black text-slate-900">Komentar (${komentarList.length})</p>
+                ${itemsHtml || '<p class="text-[10px] text-slate-400 italic">Belum ada komentar.</p>'}
+            </div>
+        `;
+    }
+
     // 1. ATUR PROFIL & KONTAK OSIS
     async function openProfilKontakModal() {
         if (!isAdminUtama()) return notify('Khusus Admin Utama.', true);
@@ -970,7 +1026,7 @@
         });
     }
 
-    // 8. MODERASI TERPADU (3 TAB: TAMPILAN SEPERTI POSTINGAN ASLI)
+    // 8. MODERASI TERPADU (3 TAB: TAMPILAN SEPERTI POSTINGAN ASLI + KOMENTAR)
     async function openAdminModerasiTerpadu(defaultTab = 'pengumuman') {
         if (!isAdmin()) return notify('Khusus Admin.', true);
         let activeTab = defaultTab;
@@ -979,6 +1035,9 @@
             const peng = PortalState.cache.pengumuman || [];
             const gal = PortalState.cache.galeri || [];
             const asp = await sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => PortalState.cache.aspirasi || []);
+            const komentarData = await fetchKomentarPostingan();
+            const komentarTable = komentarData.table;
+            const komentarRows = komentarData.rows;
 
             const tabBtn = (key, label) => `
                 <button type="button" data-mod-tab="${key}" class="flex-1 py-2 rounded-xl text-[11px] font-black border ${activeTab === key ? 'bg-stabilo text-blue-950 border-stabiloBorder' : 'bg-white text-slate-600 border-slate-200'}">${label}</button>
@@ -991,6 +1050,7 @@
                     const full = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w1600') : (item.foto_url || '');
                     const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
                     const metaAdmin = tgl ? `ADMIN • ${tgl}` : 'ADMIN';
+                    const komentarItem = filterKomentarUntukItem(komentarRows, 'pengumuman', item.id);
                     return `
                         <article class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden">
                             ${thumb ? `<img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" class="mod-foto-klik w-full max-h-64 object-cover cursor-zoom-in" loading="lazy">` : ''}
@@ -1006,6 +1066,7 @@
                                     </div>
                                 </div>
                                 <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.isi || '')}</p>
+                                ${renderKomentarBlock(komentarItem)}
                             </div>
                         </article>
                     `;
@@ -1020,6 +1081,7 @@
                     const badge = photos.length > 1
                         ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/75 text-white text-[10px] font-bold">${photos.length} foto</span>`
                         : '';
+                    const komentarItem = filterKomentarUntukItem(komentarRows, 'galeri', item.id);
                     return `
                         <article class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col">
                             ${thumb ? `
@@ -1028,15 +1090,18 @@
                                     ${badge}
                                 </div>
                             ` : ''}
-                            <div class="p-3 flex items-start justify-between gap-2">
-                                <div class="min-w-0 space-y-0.5">
-                                    <h4 class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
-                                    ${tgl ? `<p class="text-[10px] text-slate-500 font-semibold">${escapeHtml(tgl)}</p>` : ''}
+                            <div class="p-3 space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0 space-y-0.5">
+                                        <h4 class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
+                                        ${tgl ? `<p class="text-[10px] text-slate-500 font-semibold">${escapeHtml(tgl)}</p>` : ''}
+                                    </div>
+                                    <div class="flex gap-1.5 shrink-0">
+                                        <button type="button" data-mod-edit-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
+                                        <button type="button" data-mod-del-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                                    </div>
                                 </div>
-                                <div class="flex gap-1.5 shrink-0">
-                                    <button type="button" data-mod-edit-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
-                                    <button type="button" data-mod-del-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
-                                </div>
+                                ${renderKomentarBlock(komentarItem)}
                             </div>
                         </article>
                     `;
@@ -1091,6 +1156,18 @@
             });
 
             document.querySelectorAll('[data-mod-tab]').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.modTab; renderTab(); }));
+
+            document.querySelectorAll('[data-mod-del-komen]').forEach(b => b.addEventListener('click', async () => {
+                const komenId = b.dataset.modDelKomen;
+                if (!komenId || !confirm('Hapus komentar ini?')) return;
+                try {
+                    await sbRequest(komentarTable, `?id=eq.${encodeURIComponent(komenId)}`, { method: 'DELETE' });
+                    notify('Komentar dihapus.');
+                    renderTab();
+                } catch (err) {
+                    notify(err.message, true);
+                }
+            }));
 
             document.querySelectorAll('[data-mod-edit-peng]').forEach(b => b.addEventListener('click', () => {
                 const it = peng.find(x => String(x.id) === String(b.dataset.modEditPeng));
