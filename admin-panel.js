@@ -171,43 +171,37 @@
     }
 
     async function fetchKomentarPostingan() {
-        const tables = ['komentar_osis', 'komentar_postingan', 'komentar_galeri', 'komentar_pengumuman'];
-        for (const tbl of tables) {
-            const rows = await sbRequest(tbl, '?select=*&order=created_at.asc&limit=500').catch(() => null);
-            if (Array.isArray(rows)) {
-                return { table: tbl, rows };
-            }
-        }
-        return { table: 'komentar_osis', rows: [] };
+        const rows = await sbRequest('komentar_osis', '?select=*&order=created_at.asc&limit=1000').catch(() => []);
+        return {
+            table: 'komentar_osis',
+            rows: Array.isArray(rows) ? rows : []
+        };
     }
 
     function filterKomentarUntukItem(komentarRows, tipe, itemId) {
         const targetId = String(itemId ?? '');
         if (!targetId || !Array.isArray(komentarRows)) return [];
-        return komentarRows.filter(k => {
-            const refId = String(k.target_id ?? k.post_id ?? k.item_id ?? k.referensi_id ?? k.pengumuman_id ?? k.galeri_id ?? '');
+        const normTipe = String(tipe || '').toLowerCase();
+        const allowed = normTipe === 'pengumuman' ? ['pengumuman', 'berita'] : [normTipe];
+
+        return komentarRows.filter((k) => {
+            const refId = String(k.ref_id ?? '');
             if (refId !== targetId) return false;
-            const rawTipe = String(k.tipe ?? k.jenis ?? k.target_tipe ?? k.kategori ?? '').toLowerCase();
-            if (!rawTipe) {
-                if (tipe === 'pengumuman' && k.pengumuman_id != null) return true;
-                if (tipe === 'galeri' && k.galeri_id != null) return true;
-                return true;
-            }
-            if (tipe === 'pengumuman') return rawTipe.includes('peng') || rawTipe.includes('berita') || rawTipe.includes('info');
-            if (tipe === 'galeri') return rawTipe.includes('gal');
-            return rawTipe === tipe;
+            const rawTipe = String(k.tipe ?? '').toLowerCase();
+            return allowed.includes(rawTipe);
         });
     }
 
     function renderKomentarBlock(komentarList) {
-        const itemsHtml = komentarList.map(k => {
-            const nama = k.nama || k.penulis || k.user_nama || 'Anggota';
-            const tgl = String(k.tanggal || k.created_at || '').slice(0, 10);
+        const itemsHtml = komentarList.map((k) => {
+            const nama = k.nama_pengirim || k.nama || k.penulis || k.user_nama || 'Pengguna';
+            const role = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${k.role_pengirim}` : '';
+            const tgl = String(k.created_at || k.tanggal || '').slice(0, 10);
             const isi = k.isi || k.komentar || k.teks || '';
             return `
                 <div class="rounded-xl border border-lime-500 bg-white px-3 py-2 flex items-start justify-between gap-2">
                     <div class="min-w-0 space-y-0.5">
-                        <p class="text-[10px] font-black text-blue-950 truncate">${escapeHtml(nama)}</p>
+                        <p class="text-[10px] font-black text-blue-950 truncate">${escapeHtml(nama + role)}</p>
                         <p class="text-[11px] text-slate-800 whitespace-pre-line break-words">${escapeHtml(isi)}</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
@@ -1035,9 +1029,7 @@
             const peng = PortalState.cache.pengumuman || [];
             const gal = PortalState.cache.galeri || [];
             const asp = await sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => PortalState.cache.aspirasi || []);
-            const komentarData = await fetchKomentarPostingan();
-            const komentarTable = komentarData.table;
-            const komentarRows = komentarData.rows;
+            const { table: komentarTable, rows: komentarRows } = await fetchKomentarPostingan();
 
             const tabBtn = (key, label) => `
                 <button type="button" data-mod-tab="${key}" class="flex-1 py-2 rounded-xl text-[11px] font-black border ${activeTab === key ? 'bg-stabilo text-blue-950 border-stabiloBorder' : 'bg-white text-slate-600 border-slate-200'}">${label}</button>
@@ -1052,7 +1044,7 @@
                     const metaAdmin = tgl ? `ADMIN • ${tgl}` : 'ADMIN';
                     const komentarItem = filterKomentarUntukItem(komentarRows, 'pengumuman', item.id);
                     return `
-                        <article class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden">
+                        <article data-mod-open-detail="pengumuman" data-mod-id="${escapeHtml(item.id ?? '')}" class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden cursor-pointer hover:border-stabiloBorder transition">
                             ${thumb ? `<img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" class="mod-foto-klik w-full max-h-64 object-cover cursor-zoom-in" loading="lazy">` : ''}
                             <div class="p-3.5 space-y-2">
                                 <div class="flex items-start justify-between gap-2">
@@ -1060,13 +1052,13 @@
                                         <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Pengumuman')}</h4>
                                         <p class="text-[10px] font-semibold text-slate-500">${escapeHtml(metaAdmin)}</p>
                                     </div>
-                                    <div class="flex gap-1.5 shrink-0">
-                                        <button type="button" data-mod-edit-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
-                                        <button type="button" data-mod-del-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                                    <div class="flex gap-1.5 shrink-0" onclick="event.stopPropagation()">
+                                        <button type="button" data-mod-edit-peng="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
+                                        <button type="button" data-mod-del-peng="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
                                     </div>
                                 </div>
                                 <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.isi || '')}</p>
-                                ${renderKomentarBlock(komentarItem)}
+                                <div onclick="event.stopPropagation()">${renderKomentarBlock(komentarItem)}</div>
                             </div>
                         </article>
                     `;
@@ -1083,7 +1075,7 @@
                         : '';
                     const komentarItem = filterKomentarUntukItem(komentarRows, 'galeri', item.id);
                     return `
-                        <article class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col">
+                        <article data-mod-open-detail="galeri" data-mod-id="${escapeHtml(item.id ?? '')}" class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col cursor-pointer hover:border-stabiloBorder transition">
                             ${thumb ? `
                                 <div class="relative aspect-square bg-slate-100 overflow-hidden">
                                     <img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" alt="${escapeHtml(item.judul || 'Kegiatan OSIS')}" class="mod-foto-klik w-full h-full object-cover object-top cursor-zoom-in" loading="lazy">
@@ -1096,12 +1088,12 @@
                                         <h4 class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
                                         ${tgl ? `<p class="text-[10px] text-slate-500 font-semibold">${escapeHtml(tgl)}</p>` : ''}
                                     </div>
-                                    <div class="flex gap-1.5 shrink-0">
-                                        <button type="button" data-mod-edit-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
-                                        <button type="button" data-mod-del-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                                    <div class="flex gap-1.5 shrink-0" onclick="event.stopPropagation()">
+                                        <button type="button" data-mod-edit-gal="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
+                                        <button type="button" data-mod-del-gal="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
                                     </div>
                                 </div>
-                                ${renderKomentarBlock(komentarItem)}
+                                <div onclick="event.stopPropagation()">${renderKomentarBlock(komentarItem)}</div>
                             </div>
                         </article>
                     `;
@@ -1125,11 +1117,11 @@
                             <div class="mt-2 p-2.5 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2 text-[11px] text-blue-950">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="font-extrabold">Balasan / Komentar OSIS</span>
-                                    <button type="button" data-mod-del-asp="${item.id}" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
+                                    <button type="button" data-mod-del-asp="${escapeHtml(item.id ?? '')}" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
                                 </div>
                                 <div class="flex gap-2">
-                                    <input data-mod-balas-in="${item.id}" value="${escapeHtml(item.balasan_admin || '')}" placeholder="Tulis balasan OSIS..." class="flex-1 p-2 border rounded-lg bg-white">
-                                    <button type="button" data-mod-save-balas="${item.id}" class="px-3 rounded-lg bg-blue-600 text-white font-bold">Simpan</button>
+                                    <input data-mod-balas-in="${escapeHtml(item.id ?? '')}" value="${escapeHtml(item.balasan_admin || '')}" placeholder="Tulis balasan OSIS..." class="flex-1 p-2 border rounded-lg bg-white">
+                                    <button type="button" data-mod-save-balas="${escapeHtml(item.id ?? '')}" class="px-3 rounded-lg bg-blue-600 text-white font-bold">Simpan</button>
                                 </div>
                             </div>
                         </article>
@@ -1147,6 +1139,18 @@
                     <div class="space-y-2.5">${listHtml}</div>
                 </div>
             `);
+
+            document.querySelectorAll('#adminModalBody [data-mod-open-detail]').forEach(card => {
+                card.addEventListener('click', () => {
+                    const tipe = card.dataset.modOpenDetail;
+                    const id = card.dataset.modId;
+                    if (tipe === 'pengumuman' && typeof window.bukaDetailBerita === 'function') {
+                        window.bukaDetailBerita(id, peng.find(x => String(x.id) === String(id)));
+                    } else if (tipe === 'galeri' && typeof window.bukaDetailGaleri === 'function') {
+                        window.bukaDetailGaleri(id, gal.find(x => String(x.id) === String(id)));
+                    }
+                });
+            });
 
             document.querySelectorAll('#adminModalBody .mod-foto-klik').forEach(imgEl => {
                 imgEl.addEventListener('click', (e) => {
@@ -1186,15 +1190,31 @@
                 document.getElementById('modFormEditPeng').addEventListener('submit', async ev => {
                     ev.preventDefault();
                     const fd = new FormData(ev.target);
-                    await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(it.id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ judul: fd.get('judul')?.trim(), isi: fd.get('isi')?.trim() }) });
-                    await syncAllFromSupabase(); notify('Pengumuman diperbarui.'); renderTab();
+                    try {
+                        await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(it.id)}`, {
+                            method: 'PATCH',
+                            headers: { Prefer: 'return=representation' },
+                            body: JSON.stringify({ judul: fd.get('judul')?.trim(), isi: fd.get('isi')?.trim() })
+                        });
+                        await syncAllFromSupabase();
+                        notify('Pengumuman diperbarui.');
+                        renderTab();
+                    } catch (err) {
+                        notify(err.message, true);
+                    }
                 });
             }));
 
             document.querySelectorAll('[data-mod-del-peng]').forEach(b => b.addEventListener('click', async () => {
                 if (!confirm('Hapus pengumuman ini?')) return;
-                await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelPeng)}`, { method: 'DELETE' });
-                await syncAllFromSupabase(); notify('Pengumuman dihapus.'); renderTab();
+                try {
+                    await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelPeng)}`, { method: 'DELETE' });
+                    await syncAllFromSupabase();
+                    notify('Pengumuman dihapus.');
+                    renderTab();
+                } catch (err) {
+                    notify(err.message, true);
+                }
             }));
 
             document.querySelectorAll('[data-mod-edit-gal]').forEach(b => b.addEventListener('click', () => {
@@ -1213,28 +1233,59 @@
                 document.getElementById('modFormEditGal').addEventListener('submit', async ev => {
                     ev.preventDefault();
                     const judul = new FormData(ev.target).get('judul')?.trim();
-                    await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(it.id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ judul }) });
-                    await syncAllFromSupabase(); notify('Galeri diperbarui.'); renderTab();
+                    try {
+                        await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(it.id)}`, {
+                            method: 'PATCH',
+                            headers: { Prefer: 'return=representation' },
+                            body: JSON.stringify({ judul })
+                        });
+                        await syncAllFromSupabase();
+                        notify('Galeri diperbarui.');
+                        renderTab();
+                    } catch (err) {
+                        notify(err.message, true);
+                    }
                 });
             }));
 
             document.querySelectorAll('[data-mod-del-gal]').forEach(b => b.addEventListener('click', async () => {
                 if (!confirm('Hapus foto galeri ini?')) return;
-                await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelGal)}`, { method: 'DELETE' });
-                await syncAllFromSupabase(); notify('Galeri dihapus.'); renderTab();
+                try {
+                    await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelGal)}`, { method: 'DELETE' });
+                    await syncAllFromSupabase();
+                    notify('Galeri dihapus.');
+                    renderTab();
+                } catch (err) {
+                    notify(err.message, true);
+                }
             }));
 
             document.querySelectorAll('[data-mod-save-balas]').forEach(b => b.addEventListener('click', async () => {
                 const id = b.dataset.modSaveBalas;
                 const val = document.querySelector(`[data-mod-balas-in="${id}"]`)?.value || '';
-                await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ balasan_admin: val }) });
-                await syncAllFromSupabase(); notify('Balasan aspirasi tersimpan.');
+                try {
+                    await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(id)}`, {
+                        method: 'PATCH',
+                        headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify({ balasan_admin: val })
+                    });
+                    await syncAllFromSupabase();
+                    notify('Balasan aspirasi tersimpan.');
+                } catch (err) {
+                    notify(err.message, true);
+                }
             }));
 
             document.querySelectorAll('[data-mod-del-asp]').forEach(b => b.addEventListener('click', async () => {
                 if (!confirm('Hapus aspirasi ini?')) return;
-                await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelAsp)}`, { method: 'DELETE' });
-                await syncAllFromSupabase(); notify('Aspirasi dihapus.'); renderTab();
+                try {
+                    await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelAsp)}`, { method: 'DELETE' });
+                    await syncAllFromSupabase();
+                    notify('Aspirasi dihapus.');
+                    renderTab();
+                } catch (err) {
+                    notify(err.message, true);
+                }
             }));
         }
 
