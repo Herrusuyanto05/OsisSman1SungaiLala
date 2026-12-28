@@ -1,6 +1,6 @@
 /* Ruang aman untuk bottom navigation di HP / PWA */
 body {
-    background-color: #2563eb !important; /* Biru terang sama seperti badge PEMBINA OSIS */
+    background-color: #2563eb;
     padding-bottom: calc(74px + env(safe-area-inset-bottom));
 }
 
@@ -9,36 +9,18 @@ body {
     z-index: 40;
 }
 
-/* Kotak judul atas Beranda: Biru Muda / Biru Langit */
+/* Kotak judul atas Beranda */
 #page-beranda > div:first-child {
-    background-color: #e0f2fe !important;
-    border-color: #84cc16 !important;
+    background-color: #e0f2fe;
+    border-color: #84cc16;
 }
 
-/* Motif daun hijau stabilo untuk SEMUA kotak konten & daftar dinamis */
-.bg-daun-stabilo,
-#container-bidang-osis > div,
-#container-proker-osis > div,
-#container-berita-osis > div,
-#container-list-surat > div,
-#grid-galeri-osis > div,
-.modal-card-daun {
-    background-color: #f7fee7 !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='%23a3e635' fill-opacity='0.28'%3E%3Cpath d='M8 12c6-6 14-5 17 2-6 6-14 5-17-2z'/%3E%3Cpath d='M46 10c-3 8-11 12-18 9 3-8 11-12 18-9z'/%3E%3Cpath d='M12 44c2-8 10-13 17-10-2 8-10 13-17 10z'/%3E%3Cpath d='M48 43c-7 3-15-1-18-8 7-3 15 1 18 8z'/%3E%3Ccircle cx='28' cy='28' r='2.2'/%3E%3C/g%3E%3C/svg%3E") !important;
-    background-size: 56px 56px !important;
-    background-repeat: repeat !important;
-}
-
-/* Kartu & tombol tetap bisa diklik */
-#container-bidang-osis > div,
-#container-proker-osis > div,
-#container-berita-osis > div,
-#container-list-surat > div,
-#grid-galeri-osis > div,
-.nav-btn,
-button,
-a {
-    pointer-events: auto;
+/* Motif daun hijau stabilo */
+.bg-daun-stabilo {
+    background-color: #f7fee7;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='%23a3e635' fill-opacity='0.28'%3E%3Cpath d='M8 12c6-6 14-5 17 2-6 6-14 5-17-2z'/%3E%3Cpath d='M46 10c-3 8-11 12-18 9 3-8 11-12 18-9z'/%3E%3Cpath d='M12 44c2-8 10-13 17-10-2 8-10 13-17 10z'/%3E%3Cpath d='M48 43c-7 3-15-1-18-8 7-3 15 1 18 8z'/%3E%3Ccircle cx='28' cy='28' r='2.2'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 56px 56px;
+    background-repeat: repeat;
 }
 
 /* Lightbox zoom foto */
@@ -51,12 +33,10 @@ a {
     align-items: center;
     justify-content: center;
     padding: 16px;
-    pointer-events: none;
 }
 
 #imgLightboxModal.active {
     display: flex;
-    pointer-events: auto;
 }
 
 /* Toast notifikasi */
@@ -128,12 +108,12 @@ a {
     min-width: 0;
 }
 
-/* Misi OSIS model tabel rapat 2 kolom (No | Isi Misi rata kanan-kiri) */
+/* Misi OSIS model tabel rapat 2 kolom (No | Isi Misi) */
 #text-misi {
     display: table;
     width: 100%;
     border-collapse: collapse;
-    table-layout: fixed;
+    text-align: left;
 }
 
 #text-misi .misi-item {
@@ -149,19 +129,15 @@ a {
 }
 
 #text-misi .misi-no {
-    width: 28px;
+    width: 26px;
     padding-right: 6px;
     font-weight: 800;
     color: #3f6212;
     white-space: nowrap;
-    text-align: left;
 }
 
 #text-misi .misi-teks {
     color: #1e293b;
-    text-align: justify;
-    text-justify: inter-word;
-    overflow-wrap: anywhere;
 }
 
 /* Kartu kontak & tombol sosial */
