@@ -45,6 +45,29 @@ function driveThumbUrl(driveIdOrUrl, size = 'w1000') {
     return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=${size}`;
 }
 
+function parseGaleriPhotos(item) {
+    if (!item) return [];
+    const rawField = item.foto ?? item.file_id ?? item.foto_url ?? '';
+
+    if (Array.isArray(rawField)) {
+        return rawField.map(x => String(x || '').trim()).filter(Boolean);
+    }
+
+    const raw = String(rawField).trim();
+    if (!raw) return [];
+
+    if (raw.startsWith('[')) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                return parsed.map(x => String(x || '').trim()).filter(Boolean);
+            }
+        } catch (_) {}
+    }
+
+    return [raw];
+}
+
 function escapeHtml(text) {
     return String(text ?? '')
         .replace(/&/g, '&amp;')
@@ -500,16 +523,21 @@ function renderGaleriItems(items = []) {
     }
 
     grid.innerHTML = items.map((item) => {
-        const source = item.foto || item.file_id || item.foto_url || '';
+        const photos = parseGaleriPhotos(item);
+        const source = photos[0] || '';
         const thumb = driveThumbUrl(source, 'w1000');
         const full  = driveThumbUrl(source, 'w1600');
         const judul = escapeHtml(item.judul || 'Kegiatan OSIS');
         const tgl   = escapeHtml(item.tanggal || '');
+        const badge = photos.length > 1
+            ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/75 text-white text-[10px] font-bold">${photos.length} foto</span>`
+            : '';
         return `
             <div class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col">
-                <div class="aspect-square bg-slate-100 overflow-hidden">
+                <div class="relative aspect-square bg-slate-100 overflow-hidden">
                     <img src="${thumb}" data-full="${full}" alt="${judul}" onclick="bukaLightbox(this.dataset.full || this.src)"
                          class="w-full h-full object-cover object-top cursor-zoom-in" loading="lazy">
+                    ${badge}
                 </div>
                 <div class="p-2.5 space-y-0.5">
                     <p class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-snug">${judul}</p>
