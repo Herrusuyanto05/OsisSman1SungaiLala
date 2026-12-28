@@ -6,7 +6,7 @@
     const MODAL_ID = 'osisDiskusiDetailModal';
     const DAUN_BG = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='%23a3e635' fill-opacity='0.28'%3E%3Cpath d='M8 12c6-6 14-5 17 2-6 6-14 5-17-2z'/%3E%3Cpath d='M46 10c-3 8-11 12-18 9 3-8 11-12 18-9z'/%3E%3Cpath d='M12 44c2-8 10-13 17-10-2 8-10 13-17 10z'/%3E%3Cpath d='M48 43c-7 3-15-1-18-8 7-3 15 1 18 8z'/%3E%3Ccircle cx='28' cy='28' r='2.2'/%3E%3C/g%3E%3C/svg%3E\")";
 
-    let currentState = { tipe: 'berita', id: '', item: null, loading: false };
+    let currentState = { tipe: 'pengumuman', id: '', item: null, loading: false };
 
     function injectStyles() {
         if (document.getElementById(STYLE_ID)) return;
@@ -34,6 +34,13 @@
         return typeof window.escapeHtml === 'function'
             ? window.escapeHtml(str ?? '')
             : String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function normalizeTipe(tipe) {
+        const t = String(tipe || '').toLowerCase();
+        if (t === 'galeri') return 'galeri';
+        if (t === 'aspirasi') return 'aspirasi';
+        return 'pengumuman';
     }
 
     function getCurrentUser() {
@@ -80,14 +87,24 @@
 
     async function fetchKomentar(tipe, targetId) {
         if (typeof window.sbRequest !== 'function' || !targetId) return [];
-        const table = tipe === 'galeri' ? 'komentar_galeri' : 'komentar_berita';
-        const col = tipe === 'galeri' ? 'galeri_id' : 'berita_id';
-        try {
-            const rows = await window.sbRequest(table, `?${col}=eq.${encodeURIComponent(targetId)}&select=*&order=created_at.asc`);
-            return Array.isArray(rows) ? rows : [];
-        } catch (_) {
-            return [];
+        const normTipe = normalizeTipe(tipe);
+        const tipeCandidates = normTipe === 'pengumuman' ? ['pengumuman', 'berita'] : [normTipe];
+
+        for (const t of tipeCandidates) {
+            try {
+                const rows = await window.sbRequest(
+                    'komentar_osis',
+                    `?tipe=eq.${encodeURIComponent(t)}&ref_id=eq.${encodeURIComponent(String(targetId))}&select=*&order=created_at.asc`
+                );
+                if (Array.isArray(rows) && rows.length > 0) return rows;
+                if (t === tipeCandidates[tipeCandidates.length - 1] && Array.isArray(rows)) return rows;
+            } catch (err) {
+                if (t === tipeCandidates[tipeCandidates.length - 1]) {
+                    window.tampilNotif?.('Gagal memuat komentar: ' + (err.message || err), 'error');
+                }
+            }
         }
+        return [];
     }
 
     function renderBody(item, komentarList) {
@@ -107,15 +124,18 @@
         if (!komentarList.length) {
             html += `<div class="dd-komentar-item text-xs text-slate-500 italic text-center">Belum ada komentar.</div>`;
         } else {
-            html += komentarList.map(k => `
-                <div class="dd-komentar-item space-y-1">
-                    <div class="flex justify-between text-[11px] font-extrabold text-blue-900">
-                        <span>${esc(k.nama_pengirim || 'Pengguna')}</span>
-                        <span class="text-slate-500 font-semibold">${esc(String(k.created_at || '').slice(0, 10))}</span>
+            html += komentarList.map(k => {
+                const roleLabel = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${esc(k.role_pengirim)}` : '';
+                return `
+                    <div class="dd-komentar-item space-y-1">
+                        <div class="flex justify-between text-[11px] font-extrabold text-blue-900 gap-2">
+                            <span class="truncate">${esc(k.nama_pengirim || 'Pengguna')}${roleLabel}</span>
+                            <span class="text-slate-500 font-semibold shrink-0">${esc(String(k.created_at || '').slice(0, 10))}</span>
+                        </div>
+                        <p class="text-xs text-slate-800 whitespace-pre-line">${esc(k.isi || '')}</p>
                     </div>
-                    <p class="text-xs text-slate-800 whitespace-pre-line">${esc(k.isi || '')}</p>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
         html += `</div>`;
         body.innerHTML = html;
@@ -123,8 +143,10 @@
 
     async function bukaModalDiskusi(tipe, id, itemData) {
         const modal = ensureModal();
-        currentState = { tipe: tipe === 'galeri' ? 'galeri' : 'berita', id: String(id || ''), item: itemData || {}, loading: false };
-        document.getElementById('dd-badge').textContent = currentState.tipe === 'galeri' ? 'GALERI OSIS' : 'PENGUMUMAN OSIS';
+        const normTipe = normalizeTipe(tipe);
+        currentState = { tipe: normTipe, id: String(id || ''), item: itemData || {}, loading: false };
+        document.getElementById('dd-badge').textContent =
+            normTipe === 'galeri' ? 'GALERI OSIS' : normTipe === 'aspirasi' ? 'ASPIRASI OSIS' : 'PENGUMUMAN OSIS';
         document.getElementById('dd-judul').textContent = itemData?.judul || 'Detail';
         document.getElementById('dd-body').innerHTML = `<div class="dd-komentar-item text-xs text-center">Memuat diskusi...</div>`;
         modal.classList.add('active');
@@ -154,13 +176,12 @@
         currentState.loading = true;
         if (btn) btn.disabled = true;
         try {
-            const table = currentState.tipe === 'galeri' ? 'komentar_galeri' : 'komentar_berita';
-            const col = currentState.tipe === 'galeri' ? 'galeri_id' : 'berita_id';
-            await window.sbRequest(table, '', {
+            await window.sbRequest('komentar_osis', '', {
                 method: 'POST',
                 headers: { Prefer: 'return=representation' },
                 body: JSON.stringify([{
-                    [col]: currentState.id,
+                    tipe: currentState.tipe,
+                    ref_id: String(currentState.id),
                     nama_pengirim: user.nama || user.nisn || 'Pengguna',
                     role_pengirim: user.role || 'SISWA',
                     isi: teks
@@ -178,8 +199,12 @@
         }
     }
 
-    window.bukaDetailBerita = (id, itemData) => bukaModalDiskusi('berita', id, itemData || PortalState?.cache?.pengumuman?.find(x => String(x.id) === String(id)) || {});
-    window.bukaDetailGaleri = (id, itemData) => bukaModalDiskusi('galeri', id, itemData || PortalState?.cache?.galeri?.find(x => String(x.id) === String(id)) || {});
+    window.bukaDetailBerita = (id, itemData) =>
+        bukaModalDiskusi('pengumuman', id, itemData || PortalState?.cache?.pengumuman?.find(x => String(x.id) === String(id)) || {});
+    window.bukaDetailGaleri = (id, itemData) =>
+        bukaModalDiskusi('galeri', id, itemData || PortalState?.cache?.galeri?.find(x => String(x.id) === String(id)) || {});
+    window.bukaDetailAspirasi = (id, itemData) =>
+        bukaModalDiskusi('aspirasi', id, itemData || PortalState?.cache?.aspirasi?.find(x => String(x.id) === String(id)) || {});
     window.closeDiskusiDetail = closeDiskusiDetail;
     window.tutupModalDiskusi = () => closeDiskusiDetail(false);
 })();
