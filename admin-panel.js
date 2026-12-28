@@ -14,21 +14,22 @@
         if (adminModalEl) return adminModalEl;
         adminModalEl = document.createElement('div');
         adminModalEl.id = 'adminActionModal';
+        adminModalEl.dataset.adminModal = 'true';
         adminModalEl.className = 'fixed inset-0 z-50 hidden bg-slate-950/25 flex items-end sm:items-center justify-center p-2 sm:p-4';
         adminModalEl.innerHTML = `
             <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl border-2 border-stabiloBorder shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
                 <div class="px-4 py-3 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between gap-2">
                     <h3 id="adminModalTitle" class="text-sm font-black text-blue-950">Panel Admin</h3>
-                    <button type="button" id="adminModalCloseBtn" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
+                    <button type="button" id="adminModalCloseBtn" data-admin-close="true" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
                 <div id="adminModalBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
             </div>
         `;
-        adminModalEl.addEventListener('click', closeAdminModal);
+        adminModalEl.addEventListener('click', () => closeAdminModal(false));
         document.body.appendChild(adminModalEl);
-        document.getElementById('adminModalCloseBtn').addEventListener('click', closeAdminModal);
+        document.getElementById('adminModalCloseBtn').addEventListener('click', () => closeAdminModal(false));
         return adminModalEl;
     }
 
@@ -37,10 +38,16 @@
         document.getElementById('adminModalTitle').textContent = title;
         document.getElementById('adminModalBody').innerHTML = html;
         modal.classList.remove('hidden');
+        if (typeof window.portalHistoryOpenOverlay === 'function') {
+            window.portalHistoryOpenOverlay('admin-action');
+        }
     }
 
-    function closeAdminModal() {
+    function closeAdminModal(fromPopState = false) {
         if (adminModalEl) adminModalEl.classList.add('hidden');
+        if (typeof window.portalHistoryCloseOverlay === 'function') {
+            window.portalHistoryCloseOverlay('admin-action', fromPopState);
+        }
     }
 
     function notify(msg, isErr = false) {
@@ -748,9 +755,12 @@
         });
     }
 
-    // 5. MODERASI & BALAS ASPIRASI
+    // 5. MODERASI & BALAS ASPIRASI (TERPADU)
     async function openAspirasiAdminModal() {
         if (!isAdmin()) return notify('Khusus Admin.', true);
+        if (typeof window.openAdminModerasiTerpadu === 'function') {
+            return window.openAdminModerasiTerpadu('pengumuman');
+        }
         const rows = await sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => []);
         openAdminModal('Moderasi & Balas Aspirasi', `
             <div class="space-y-2.5">
@@ -971,7 +981,12 @@
             ['panel-admin-utama', 'Kelola Akun & Role Admin', openAkunRoleModal],
             ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
             ['panel-admin-osis', 'Upload / Hapus Galeri Kegiatan', openGaleriAdminModal],
-            ['panel-admin-osis', 'Moderasi & Balas Komentar', openAspirasiAdminModal],
+            ['panel-admin-osis', 'Moderasi & Balas Komentar', () => {
+                if (typeof window.openAdminModerasiTerpadu === 'function') {
+                    return window.openAdminModerasiTerpadu('pengumuman');
+                }
+                return openAspirasiAdminModal();
+            }],
             ['panel-admin-osis', 'Tambah Anggota / Peserta Login', openAkunRoleModal]
         ];
 
