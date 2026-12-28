@@ -471,9 +471,8 @@ function sanitizeFileSegment(val) {
 }
 
 function buildProfilFileName(user) {
-    const namaClean = sanitizeFileSegment(user?.nama) || 'AKUN';
     const idClean = sanitizeFileSegment(user?.nisn || user?.id) || 'NOID';
-    return `${namaClean}_${idClean}.jpg`;
+    return `${idClean}.jpg`;
 }
 
 function parseGaleriPhotos(item) {
@@ -1078,6 +1077,7 @@ function compressImageToBase64(file, maxWidth = 1280, quality = 0.78) {
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                 const dataUrl = canvas.toDataURL('image/jpeg', quality);
                 resolve({
+                    dataUrl,
                     base64: dataUrl.split(',')[1],
                     mimeType: 'image/jpeg',
                     fileName: file.name.replace(/\.[^.]+$/, '') + '.jpg'
@@ -1099,10 +1099,21 @@ async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri', extra
 
     const compressed = await compressImageToBase64(file);
     const targetFileName = extraPayload.fileName || compressed.fileName;
-    const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
+    const isProfil = folderType === 'profil' || extraPayload.action === 'upload_foto_profil';
+
+    const payload = isProfil
+        ? {
+            action: 'upload_foto_profil',
+            folder: 'profil',
+            folderId: extraPayload.folderId || PORTAL_CONFIG.profilFolderId,
+            fileName: targetFileName,
+            nama: extraPayload.nama || '',
+            nisn: String(extraPayload.nisn || '').trim(),
+            mimeType: compressed.mimeType,
+            base64Data: compressed.dataUrl,
+            base64: compressed.base64
+        }
+        : {
             action: 'upload_foto',
             folder: folderType,
             folderId: extraPayload.folderId || '',
@@ -1112,17 +1123,23 @@ async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri', extra
             nisn: extraPayload.nisn || '',
             mimeType: compressed.mimeType,
             base64: compressed.base64
-        })
+        };
+
+    const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
     });
     const data = await res.json();
     const fileId = data?.file_id || data?.fileId || data?.id || '';
     const fotoUrl = data?.foto_url || data?.url || (fileId ? driveThumbUrl(fileId, 'w1000') : '');
-    if (!data || (!fileId && !fotoUrl)) {
+    if (!data || data.ok === false || (!fileId && !fotoUrl)) {
         throw new Error(data?.message || data?.error || 'Upload ke Google Drive gagal');
     }
     return {
         file_id: fileId,
-        foto_url: fotoUrl
+        foto_url: fotoUrl,
+        trashedOldFiles: data?.trashedOldFiles || []
     };
 }
 
@@ -1144,6 +1161,7 @@ async function gantiFotoProfil() {
         try {
             window.tampilNotif?.('Mengunggah foto profil...', 'ok');
             const uploaded = await uploadFotoKeDriveViaAppsScript(file, 'profil', {
+                action: 'upload_foto_profil',
                 fileName,
                 folderId: PORTAL_CONFIG.profilFolderId,
                 nama: user.nama || '',
@@ -1151,17 +1169,17 @@ async function gantiFotoProfil() {
             });
 
             const fotoUrl = uploaded.foto_url || driveThumbUrl(uploaded.file_id, 'w1000');
+            const updatedAt = Date.now();
             const updatedUser = {
                 ...user,
                 foto_profil: fotoUrl,
-                foto_updated_at: Date.now()
+                foto_updated_at: updatedAt
             };
 
             localStorage.setItem('user_login', JSON.stringify(updatedUser));
             PortalState.user = updatedUser;
             setProfilUserPhoto(updatedUser);
 
-            // Coba simpan ke Supabase bila kolom foto_profil tersedia (aman bila belum ada)
             if (user.nisn) {
                 await sbRequest(
                     'akun_osis',
@@ -1281,13 +1299,15 @@ async function handleLogin(event) {
     try {
         let rows = await sbRequest(
             'akun_osis',
-            `?nisn=eq.${encodeURIComponent(nisn)}&password=eq.${encodeURIComponent(password)}&select=nisn,nama,kelas,role,foto_profil`
+            `?nisn=eq.${encodeURIComponent(nisn)}&password=eq.${encodeURIComponent(password)}&select=nisn,nama,kelas,role,foto_profil`,
+            { cache: 'no-store' }
         ).catch(() => null);
 
         if (!Array.isArray(rows)) {
             rows = await sbRequest(
                 'akun_osis',
-                `?nisn=eq.${encodeURIComponent(nisn)}&password=eq.${encodeURIComponent(password)}&select=nisn,nama,kelas,role`
+                `?nisn=eq.${encodeURIComponent(nisn)}&password=eq.${encodeURIComponent(password)}&select=nisn,nama,kelas,role`,
+                { cache: 'no-store' }
             );
         }
 
@@ -1311,7 +1331,8 @@ async function handleLogin(event) {
             nama: rows[0].nama,
             kelas: rows[0].kelas || '',
             role: String(rows[0].role || 'SISWA').toUpperCase(),
-            foto_profil: rows[0].foto_profil || prevFoto || ''
+            foto_profil: rows[0].foto_profil || prevFoto || '',
+            foto_updated_at: Date.now()
         };
         localStorage.setItem('user_login', JSON.stringify(user));
         PortalState.user = user;
