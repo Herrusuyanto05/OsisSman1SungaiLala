@@ -100,6 +100,7 @@
 
         modal = document.createElement('div');
         modal.id = 'galeriUploadModal';
+        modal.dataset.adminModal = 'true';
         modal.className = 'fixed inset-0 z-50 hidden bg-slate-950/50 flex items-center justify-center p-3 sm:p-4';
         modal.innerHTML = `
             <div class="bg-white w-full max-w-md rounded-3xl border-2 border-stabiloBorder shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
@@ -108,7 +109,7 @@
                         <h3 class="text-sm font-black text-blue-950">Upload Foto Galeri OSIS</h3>
                         <p class="text-[11px] text-slate-600">Bisa pilih 1 atau beberapa foto sekaligus (jadi 1 postingan)</p>
                     </div>
-                    <button type="button" id="galeriUploadClose" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
+                    <button type="button" id="galeriUploadClose" data-admin-close="true" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
@@ -230,18 +231,29 @@
     }
 
     function bindTrigger() {
-        const pageInfo = document.getElementById('page-info') || document.body;
-        pageInfo.querySelectorAll('button, a, label').forEach(el => {
-            if (el.dataset.galeriUploadBound) return;
-            const txt = (el.textContent || '').trim().toLowerCase();
-            if (txt.includes('upload') && (txt.includes('galeri') || txt.includes('foto') || el.closest('[id*="galeri"], [data-tab="galeri"], #page-info'))) {
-                el.dataset.galeriUploadBound = '1';
-                el.addEventListener('click', (ev) => {
-                    ev.preventDefault();
-                    ev.stopImmediatePropagation();
-                    openModal();
-                }, true);
-            }
+        const scopes = [
+            document.getElementById('page-info'),
+            document.getElementById('page-akun')
+        ].filter(Boolean);
+
+        const targets = scopes.length ? scopes : [document.body];
+        targets.forEach(scope => {
+            scope.querySelectorAll('button, a, label').forEach(el => {
+                if (el.dataset.galeriUploadBound) return;
+                const txt = (el.textContent || '').trim().toLowerCase();
+                const isUploadTrigger =
+                    (txt.includes('upload') && (txt.includes('galeri') || txt.includes('foto'))) ||
+                    (txt.includes('upload foto baru ke drive'));
+
+                if (isUploadTrigger) {
+                    el.dataset.galeriUploadBound = '1';
+                    el.addEventListener('click', (ev) => {
+                        ev.preventDefault();
+                        ev.stopImmediatePropagation();
+                        openModal();
+                    }, true);
+                }
+            });
         });
     }
 
