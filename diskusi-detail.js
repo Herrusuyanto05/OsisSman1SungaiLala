@@ -26,6 +26,82 @@
         return { isiBersih: match[1].trim(), pengirim: match[2].trim() };
     }
 
+    function parseFotoList(item) {
+        if (typeof window.parseGaleriPhotos === 'function') {
+            const list = window.parseGaleriPhotos(item);
+            if (list.length) return list;
+        }
+
+        const rawField = item?.foto ?? item?.foto_url ?? item?.gambar ?? item?.url ?? '';
+        if (Array.isArray(rawField)) {
+            return rawField.map(x => String(x || '').trim()).filter(Boolean);
+        }
+        const raw = String(rawField).trim();
+        if (!raw) return [];
+        if (raw.startsWith('[')) {
+            try {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    return parsed.map(x => String(x || '').trim()).filter(Boolean);
+                }
+            } catch (_) {}
+        }
+        return [raw];
+    }
+
+    function renderAlbumGallery(photos) {
+        const fotoWrap = document.getElementById('diskusiFotoWrap');
+        const fotoImg = document.getElementById('diskusiFoto');
+        const thumbsEl = document.getElementById('diskusiAlbumThumbs');
+        if (!fotoWrap || !fotoImg) return;
+
+        if (!photos.length) {
+            fotoImg.removeAttribute('src');
+            if (thumbsEl) {
+                thumbsEl.innerHTML = '';
+                thumbsEl.classList.add('hidden');
+            }
+            fotoWrap.classList.add('hidden');
+            return;
+        }
+
+        fotoImg.src = photos[0];
+        fotoWrap.classList.remove('hidden');
+
+        if (!thumbsEl) return;
+        if (photos.length <= 1) {
+            thumbsEl.innerHTML = '';
+            thumbsEl.classList.add('hidden');
+            return;
+        }
+
+        thumbsEl.classList.remove('hidden');
+        thumbsEl.innerHTML = photos.map((src, idx) => `
+            <button type="button" data-album-idx="${idx}"
+                class="diskusi-album-thumb relative w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 transition ${idx === 0 ? 'border-blue-600 ring-2 ring-blue-200' : 'border-slate-200 opacity-75 hover:opacity-100'}">
+                <img src="${esc(src)}" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
+            </button>
+        `).join('');
+
+        thumbsEl.querySelectorAll('.diskusi-album-thumb').forEach(btn => {
+            btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const idx = Number(btn.dataset.albumIdx);
+                const chosen = photos[idx];
+                if (!chosen) return;
+                fotoImg.src = chosen;
+                thumbsEl.querySelectorAll('.diskusi-album-thumb').forEach((b, i) => {
+                    const active = i === idx;
+                    b.classList.toggle('border-blue-600', active);
+                    b.classList.toggle('ring-2', active);
+                    b.classList.toggle('ring-blue-200', active);
+                    b.classList.toggle('opacity-75', !active);
+                    b.classList.toggle('border-slate-200', !active);
+                });
+            });
+        });
+    }
+
     function ensureModal() {
         if (modalEl) return modalEl;
         modalEl = document.createElement('div');
@@ -44,8 +120,11 @@
                 </div>
 
                 <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1">
-                    <div id="diskusiFotoWrap" class="hidden rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-                        <img id="diskusiFoto" src="" alt="Foto" class="w-full max-h-64 object-cover cursor-zoom-in">
+                    <div id="diskusiFotoWrap" class="hidden space-y-2">
+                        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                            <img id="diskusiFoto" src="" alt="Foto" class="w-full max-h-64 object-cover cursor-zoom-in">
+                        </div>
+                        <div id="diskusiAlbumThumbs" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
                     </div>
 
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
@@ -191,22 +270,18 @@
 
         currentCtx = { tipe, id: item?.id ?? '', item: item || {} };
 
-        document.getElementById('diskusiBadge').textContent = badgeMap[tipe] || 'Detail';
+        const photos = parseFotoList(item);
+        const badgeText = (tipe === 'galeri' && photos.length > 1)
+            ? `${badgeMap[tipe]} • ${photos.length} Foto`
+            : (badgeMap[tipe] || 'Detail');
+
+        document.getElementById('diskusiBadge').textContent = badgeText;
         document.getElementById('diskusiJudul').textContent = item?.judul || item?.nama || badgeMap[tipe] || 'Detail';
         document.getElementById('diskusiPengirim').textContent = pengirimTampil;
         document.getElementById('diskusiTanggal').textContent = String(item?.tanggal || item?.created_at || '').slice(0, 10);
         document.getElementById('diskusiIsi').textContent = parsed.isiBersih || (tipe === 'galeri' ? 'Dokumentasi kegiatan OSIS.' : '');
 
-        const fotoWrap = document.getElementById('diskusiFotoWrap');
-        const fotoImg = document.getElementById('diskusiFoto');
-        const fotoUrl = item?.foto || item?.foto_url || item?.gambar || item?.url || '';
-        if (fotoUrl) {
-            fotoImg.src = fotoUrl;
-            fotoWrap.classList.remove('hidden');
-        } else {
-            fotoImg.removeAttribute('src');
-            fotoWrap.classList.add('hidden');
-        }
+        renderAlbumGallery(photos);
 
         modal.classList.remove('hidden');
         loadKomentar(currentCtx);
