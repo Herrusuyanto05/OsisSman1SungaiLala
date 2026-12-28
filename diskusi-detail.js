@@ -148,7 +148,7 @@
                             <div id="diskusiAlbumThumbs" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
                         </div>
 
-                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 max-h-36 overflow-y-auto overscroll-contain">
+                        <div id="diskusiIsiBox" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1 max-h-36 overflow-y-auto overscroll-contain">
                             <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 font-bold">
                                 <span id="diskusiPengirim" class="text-blue-950"></span>
                                 <span id="diskusiTanggal" class="text-[10px] text-slate-400"></span>
@@ -287,6 +287,7 @@
 
     function openDetail(tipe, item) {
         const modal = ensureModal();
+        const judulTampil = item?.judul || item?.nama || (tipe === 'galeri' ? 'Galeri OSIS' : 'Detail');
         const rawIsi = item?.isi || item?.deskripsi || item?.keterangan || '';
         const parsed = tipe === 'aspirasi' ? splitPengirimDariIsi(rawIsi) : { isiBersih: rawIsi.trim(), pengirim: '' };
         const pengirimTampil = item?.pengirim || parsed.pengirim || 'OSIS SMAN 1 Sungai Lala';
@@ -305,10 +306,27 @@
             : (badgeMap[tipe] || 'Detail');
 
         document.getElementById('diskusiBadge').textContent = badgeText;
-        document.getElementById('diskusiJudul').textContent = item?.judul || item?.nama || badgeMap[tipe] || 'Detail';
+        document.getElementById('diskusiJudul').textContent = judulTampil;
         document.getElementById('diskusiPengirim').textContent = pengirimTampil;
         document.getElementById('diskusiTanggal').textContent = String(item?.tanggal || item?.created_at || '').slice(0, 10);
-        document.getElementById('diskusiIsi').textContent = parsed.isiBersih || (tipe === 'galeri' ? 'Dokumentasi kegiatan OSIS.' : '');
+
+        const isiEl = document.getElementById('diskusiIsi');
+        const isiBoxEl = document.getElementById('diskusiIsiBox');
+        const isiNorm = parsed.isiBersih.trim().toLowerCase();
+        const judulNorm = judulTampil.trim().toLowerCase();
+        const isDefaultGaleriDesc =
+            tipe === 'galeri' &&
+            (!isiNorm || isiNorm === 'dokumentasi kegiatan osis.' || isiNorm === judulNorm);
+
+        if (isDefaultGaleriDesc) {
+            isiEl.textContent = '';
+            isiEl.classList.add('hidden');
+            if (isiBoxEl) isiBoxEl.classList.add('hidden');
+        } else {
+            isiEl.textContent = parsed.isiBersih;
+            isiEl.classList.remove('hidden');
+            if (isiBoxEl) isiBoxEl.classList.remove('hidden');
+        }
 
         renderAlbumGallery(photos);
 
