@@ -15,19 +15,18 @@
         adminModalEl = document.createElement('div');
         adminModalEl.id = 'adminActionModal';
         adminModalEl.dataset.adminModal = 'true';
-        adminModalEl.className = 'fixed inset-0 z-50 hidden bg-slate-950/25 flex items-end sm:items-center justify-center p-2 sm:p-4';
+        adminModalEl.className = 'fixed inset-0 z-50 hidden bg-slate-100 flex flex-col overflow-hidden';
         adminModalEl.innerHTML = `
-            <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl border-2 border-stabiloBorder shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
-                <div class="px-4 py-3 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between gap-2">
+            <div class="bg-slate-100 w-full h-full flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+                <div class="px-4 py-3 bg-stabiloBg border-b-2 border-stabiloBorder flex items-center justify-between gap-2 shrink-0">
                     <h3 id="adminModalTitle" class="text-sm font-black text-blue-950">Panel Admin</h3>
                     <button type="button" id="adminModalCloseBtn" data-admin-close="true" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
-                <div id="adminModalBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+                <div id="adminModalBody" class="p-3 sm:p-4 flex-1 overflow-y-auto space-y-3 text-xs"></div>
             </div>
         `;
-        adminModalEl.addEventListener('click', () => closeAdminModal(false));
         document.body.appendChild(adminModalEl);
         document.getElementById('adminModalCloseBtn').addEventListener('click', () => closeAdminModal(false));
         return adminModalEl;
@@ -38,6 +37,7 @@
         document.getElementById('adminModalTitle').textContent = title;
         document.getElementById('adminModalBody').innerHTML = html;
         modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
         if (typeof window.portalHistoryOpenOverlay === 'function') {
             window.portalHistoryOpenOverlay('admin-action');
         }
@@ -45,6 +45,8 @@
 
     function closeAdminModal(fromPopState = false) {
         if (adminModalEl) adminModalEl.classList.add('hidden');
+        const lbActive = document.getElementById('imgLightboxModal')?.classList.contains('active');
+        if (!lbActive) document.body.style.overflow = '';
         if (typeof window.portalHistoryCloseOverlay === 'function') {
             window.portalHistoryCloseOverlay('admin-action', fromPopState);
         }
@@ -157,6 +159,7 @@
             lb.style.zIndex = '2147483647';
             img.src = src;
             lb.classList.add('active');
+            document.body.style.overflow = 'hidden';
             if (typeof window.portalHistoryOpenOverlay === 'function') {
                 window.portalHistoryOpenOverlay('lightbox');
             }
@@ -984,41 +987,51 @@
             let listHtml = '';
             if (activeTab === 'pengumuman') {
                 listHtml = peng.map(item => {
-                    const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w800') : (item.foto_url || '');
+                    const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w1000') : (item.foto_url || '');
                     const full = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w1600') : (item.foto_url || '');
                     const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
+                    const metaAdmin = tgl ? `ADMIN • ${tgl}` : 'ADMIN';
                     return `
-                        <article class="rounded-2xl border border-blue-200 bg-white overflow-hidden shadow-sm">
-                            ${thumb ? `<img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" class="mod-foto-klik w-full max-h-48 object-cover cursor-zoom-in" loading="lazy">` : ''}
-                            <div class="p-3 space-y-2">
+                        <article class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden">
+                            ${thumb ? `<img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" class="mod-foto-klik w-full max-h-64 object-cover cursor-zoom-in" loading="lazy">` : ''}
+                            <div class="p-3.5 space-y-2">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Pengumuman')}</h4>
-                                        <p class="text-[10px] text-slate-500">ADMIN • ${escapeHtml(tgl)}</p>
+                                        <p class="text-[10px] font-semibold text-slate-500">${escapeHtml(metaAdmin)}</p>
                                     </div>
                                     <div class="flex gap-1.5 shrink-0">
                                         <button type="button" data-mod-edit-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
                                         <button type="button" data-mod-del-peng="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
                                     </div>
                                 </div>
-                                <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(item.isi || '')}</p>
+                                <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.isi || '')}</p>
                             </div>
                         </article>
                     `;
                 }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada pengumuman.</p>';
             } else if (activeTab === 'galeri') {
                 listHtml = gal.map(item => {
-                    const firstPhoto = getGaleriFirstPhoto(item);
-                    const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w800') : firstPhoto;
+                    const photos = typeof window.parseGaleriPhotos === 'function' ? window.parseGaleriPhotos(item) : [getGaleriFirstPhoto(item)].filter(Boolean);
+                    const firstPhoto = photos[0] || '';
+                    const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w1000') : firstPhoto;
                     const full = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w1600') : firstPhoto;
                     const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
+                    const badge = photos.length > 1
+                        ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/75 text-white text-[10px] font-bold">${photos.length} foto</span>`
+                        : '';
                     return `
-                        <article class="rounded-2xl border border-blue-200 bg-white overflow-hidden shadow-sm">
-                            ${thumb ? `<img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" class="mod-foto-klik w-full max-h-52 object-cover object-top cursor-zoom-in" loading="lazy">` : ''}
+                        <article class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col">
+                            ${thumb ? `
+                                <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                                    <img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" alt="${escapeHtml(item.judul || 'Kegiatan OSIS')}" class="mod-foto-klik w-full h-full object-cover object-top cursor-zoom-in" loading="lazy">
+                                    ${badge}
+                                </div>
+                            ` : ''}
                             <div class="p-3 flex items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
-                                    <p class="text-[10px] text-slate-500">${escapeHtml(tgl)}</p>
+                                <div class="min-w-0 space-y-0.5">
+                                    <h4 class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
+                                    ${tgl ? `<p class="text-[10px] text-slate-500 font-semibold">${escapeHtml(tgl)}</p>` : ''}
                                 </div>
                                 <div class="flex gap-1.5 shrink-0">
                                     <button type="button" data-mod-edit-gal="${item.id}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
@@ -1030,18 +1043,23 @@
                 }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada galeri.</p>';
             } else {
                 listHtml = (asp || []).map(item => {
-                    const pengirim = item.anonim ? 'Anonim' : (item.nama || 'Anggota');
+                    const rawIsi = String(item.isi || '');
+                    const match = rawIsi.match(/^(.*?)\s*[—-]+\s*\(([^()]+)\)\s*$/s);
+                    const isiBersih = match ? match[1].trim() : rawIsi.trim();
+                    const namaDariIsi = match ? match[2].split('/')[0].trim() : '';
+                    const namaAkun = String(item.nama || namaDariIsi || 'Anggota').trim();
+                    const pengirim = item.anonim ? 'Anonim' : namaAkun;
                     return `
-                        <article class="rounded-2xl border border-blue-200 bg-white p-3 space-y-2 shadow-sm">
+                        <article class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[10px] font-bold text-blue-700">${escapeHtml(pengirim)}</span>
                                 <span class="text-[9px] text-slate-400">${escapeHtml(String(item.created_at || '').slice(0, 10))}</span>
                             </div>
                             <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Aspirasi')}</h4>
-                            <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(item.isi || '')}</p>
-                            <div class="p-2.5 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2">
+                            <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(isiBersih)}</p>
+                            <div class="mt-2 p-2.5 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2 text-[11px] text-blue-950">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[10px] font-extrabold text-blue-950">Balasan / Komentar OSIS</span>
+                                    <span class="font-extrabold">Balasan / Komentar OSIS</span>
                                     <button type="button" data-mod-del-asp="${item.id}" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
                                 </div>
                                 <div class="flex gap-2">
@@ -1055,7 +1073,7 @@
             }
 
             openAdminModal('Moderasi Terpadu OSIS', `
-                <div class="space-y-3">
+                <div class="max-w-3xl mx-auto space-y-3">
                     <div class="flex gap-1.5">
                         ${tabBtn('pengumuman', `Pengumuman (${peng.length})`)}
                         ${tabBtn('galeri', `Galeri (${gal.length})`)}
@@ -1078,11 +1096,11 @@
                 const it = peng.find(x => String(x.id) === String(b.dataset.modEditPeng));
                 if (!it) return;
                 openAdminModal('Edit Pengumuman', `
-                    <form id="modFormEditPeng" class="space-y-2.5">
-                        <input name="judul" required value="${escapeHtml(it.judul || '')}" class="w-full p-2 border rounded-lg font-bold">
-                        <textarea name="isi" rows="4" required class="w-full p-2 border rounded-lg">${escapeHtml(it.isi || '')}</textarea>
+                    <form id="modFormEditPeng" class="max-w-3xl mx-auto space-y-2.5">
+                        <input name="judul" required value="${escapeHtml(it.judul || '')}" class="w-full p-2 border rounded-lg bg-white font-bold">
+                        <textarea name="isi" rows="4" required class="w-full p-2 border rounded-lg bg-white">${escapeHtml(it.isi || '')}</textarea>
                         <div class="flex gap-2">
-                            <button type="button" id="modBatalPeng" class="flex-1 py-2 rounded-xl border font-bold">Batal</button>
+                            <button type="button" id="modBatalPeng" class="flex-1 py-2 rounded-xl border font-bold bg-white">Batal</button>
                             <button type="submit" class="flex-1 py-2 rounded-xl bg-stabilo text-blue-950 font-black">Simpan</button>
                         </div>
                     </form>
@@ -1106,10 +1124,10 @@
                 const it = gal.find(x => String(x.id) === String(b.dataset.modEditGal));
                 if (!it) return;
                 openAdminModal('Edit Judul Galeri', `
-                    <form id="modFormEditGal" class="space-y-2.5">
-                        <input name="judul" required value="${escapeHtml(it.judul || '')}" class="w-full p-2 border rounded-lg font-bold">
+                    <form id="modFormEditGal" class="max-w-3xl mx-auto space-y-2.5">
+                        <input name="judul" required value="${escapeHtml(it.judul || '')}" class="w-full p-2 border rounded-lg bg-white font-bold">
                         <div class="flex gap-2">
-                            <button type="button" id="modBatalGal" class="flex-1 py-2 rounded-xl border font-bold">Batal</button>
+                            <button type="button" id="modBatalGal" class="flex-1 py-2 rounded-xl border font-bold bg-white">Batal</button>
                             <button type="submit" class="flex-1 py-2 rounded-xl bg-stabilo text-blue-950 font-black">Simpan</button>
                         </div>
                     </form>
