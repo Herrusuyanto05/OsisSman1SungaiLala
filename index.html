@@ -30,29 +30,29 @@
         }
     </script>
 </head>
-<body class="bg-blue-600 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-blue-50 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
 
     <!-- KONTEN UTAMA (FULL-SCREEN, JUDUL & LOGIN IKUT BERGULIR) -->
     <main class="max-w-3xl mx-auto px-3 pt-4 pb-6 space-y-5 flex-grow w-full">
 
         <!-- ================= TAB 1: BERANDA ================= -->
         <section id="page-beranda" class="page-section space-y-5">
-            <!-- Hero Judul Portal: Biru Muda / Biru Langit -->
-            <div class="bg-sky-100 rounded-2xl p-4 sm:p-6 shadow-sm border-2 border-stabiloBorder text-center">
+            <!-- Hero Judul Portal (Ikut Bergulir) -->
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border-2 border-stabiloBorder text-center">
                 <div class="flex items-center justify-between gap-2">
-                    <div class="w-14 h-14 sm:w-20 sm:h-20 bg-white/80 rounded-xl border border-dashed border-blue-400 flex items-center justify-center text-blue-600 font-bold text-[9px] sm:text-xs shrink-0 overflow-hidden">
+                    <div class="w-14 h-14 sm:w-20 sm:h-20 bg-blue-50 rounded-xl border border-dashed border-blue-400 flex items-center justify-center text-blue-600 font-bold text-[9px] sm:text-xs shrink-0 overflow-hidden">
                         <img id="img-logo-sekolah" src="" alt="Logo Sekolah" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-contain hidden cursor-zoom-in">
                         <span id="placeholder-logo-sekolah">Logo Sekolah</span>
                     </div>
                     <div class="space-y-1 flex-grow">
-                        <p class="text-[10px] sm:text-xs font-black tracking-wider text-blue-700 uppercase">Organisasi Siswa Intra Sekolah (OSIS)</p>
+                        <p class="text-[10px] sm:text-xs font-black tracking-wider text-blue-600 uppercase">Organisasi Siswa Intra Sekolah (OSIS)</p>
                         <h1 class="text-base sm:text-2xl font-extrabold text-slate-900 leading-tight">PORTAL RESMI OSIS<br>SMAN 1 SUNGAI LALA</h1>
-                        <p class="text-[10px] sm:text-xs font-semibold text-slate-700">Aplikasi & Informasi Digital</p>
+                        <p class="text-[10px] sm:text-xs font-semibold text-slate-600">Aplikasi & Informasi Digital</p>
                         <span class="inline-block bg-stabiloBg border border-stabiloBorder text-blue-950 italic font-bold text-[9px] sm:text-xs px-2.5 py-0.5 rounded-full">
                             "Kreatif, Inovatif, Berkarakter & Mengabdi"
                         </span>
                     </div>
-                    <div class="w-14 h-14 sm:w-20 sm:h-20 bg-white/80 rounded-xl border border-dashed border-blue-400 flex items-center justify-center text-blue-600 font-bold text-[9px] sm:text-xs shrink-0 overflow-hidden">
+                    <div class="w-14 h-14 sm:w-20 sm:h-20 bg-blue-50 rounded-xl border border-dashed border-blue-400 flex items-center justify-center text-blue-600 font-bold text-[9px] sm:text-xs shrink-0 overflow-hidden">
                         <img id="img-logo-osis" src="" alt="Logo OSIS" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-contain hidden cursor-zoom-in">
                         <span id="placeholder-logo-osis">Logo OSIS</span>
                     </div>
@@ -61,9 +61,9 @@
 
             <!-- Struktur Inti OSIS -->
             <div class="space-y-3">
-                <div class="flex items-center gap-2 border-b border-white/30 pb-1.5">
-                    <i class="fa-solid fa-crown text-stabilo text-lg"></i>
-                    <h2 class="text-sm sm:text-base font-extrabold text-white">Struktur Inti OSIS Periode Ini</h2>
+                <div class="flex items-center gap-2 border-b border-blue-200 pb-1.5">
+                    <i class="fa-solid fa-crown text-stabiloBorder text-lg"></i>
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-800">Struktur Inti OSIS Periode Ini</h2>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <!-- Pembina -->
@@ -72,7 +72,7 @@
                             <img id="img-foto-pembina" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
                             <i id="icon-pembina" class="fa-solid fa-user"></i>
                         </div>
-                        <div class="bg-daun-stabilo p-2.5 text-center space-y-1">
+                        <div class="p-2.5 text-center space-y-1">
                             <span class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Pembina OSIS</span>
                             <h4 id="nama-pembina" class="text-xs font-bold text-slate-900 leading-tight break-words">Belum Diatur</h4>
                         </div>
@@ -83,7 +83,7 @@
                             <img id="img-foto-ketua" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
                             <i id="icon-ketua" class="fa-solid fa-user"></i>
                         </div>
-                        <div class="bg-daun-stabilo p-2.5 text-center space-y-1">
+                        <div class="p-2.5 text-center space-y-1">
                             <span class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Ketua OSIS</span>
                             <h4 id="nama-ketua" class="text-xs font-bold text-slate-900 leading-tight break-words">Belum Diatur</h4>
                         </div>
@@ -94,7 +94,7 @@
                             <img id="img-foto-wakil1" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
                             <i id="icon-wakil1" class="fa-solid fa-user"></i>
                         </div>
-                        <div class="bg-daun-stabilo p-2.5 text-center space-y-1">
+                        <div class="p-2.5 text-center space-y-1">
                             <span class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Wakil Ketua 1</span>
                             <h4 id="nama-wakil1" class="text-xs font-bold text-slate-900 leading-tight break-words">Belum Diatur</h4>
                         </div>
@@ -105,7 +105,7 @@
                             <img id="img-foto-wakil2" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
                             <i id="icon-wakil2" class="fa-solid fa-user"></i>
                         </div>
-                        <div class="bg-daun-stabilo p-2.5 text-center space-y-1">
+                        <div class="p-2.5 text-center space-y-1">
                             <span class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Wakil Ketua 2</span>
                             <h4 id="nama-wakil2" class="text-xs font-bold text-slate-900 leading-tight break-words">Belum Diatur</h4>
                         </div>
@@ -116,7 +116,7 @@
                             <img id="img-foto-sekretaris" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
                             <i id="icon-sekretaris" class="fa-solid fa-user"></i>
                         </div>
-                        <div class="bg-daun-stabilo p-2.5 text-center space-y-1">
+                        <div class="p-2.5 text-center space-y-1">
                             <span class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Sekretaris</span>
                             <h4 id="nama-sekretaris" class="text-xs font-bold text-slate-900 leading-tight break-words">Belum Diatur</h4>
                         </div>
@@ -127,7 +127,7 @@
                             <img id="img-foto-bendahara" src="" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
                             <i id="icon-bendahara" class="fa-solid fa-user"></i>
                         </div>
-                        <div class="bg-daun-stabilo p-2.5 text-center space-y-1">
+                        <div class="p-2.5 text-center space-y-1">
                             <span class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Bendahara</span>
                             <h4 id="nama-bendahara" class="text-xs font-bold text-slate-900 leading-tight break-words">Belum Diatur</h4>
                         </div>
@@ -136,38 +136,38 @@
             </div>
 
             <!-- Visi & Misi -->
-            <div class="bg-daun-stabilo rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm space-y-3">
-                <div class="flex items-center gap-2 border-b border-stabiloBorder/40 pb-2">
+            <div class="bg-white rounded-2xl p-4 border border-blue-200 shadow-sm space-y-3">
+                <div class="flex items-center gap-2 border-b border-blue-100 pb-2">
                     <div class="w-8 h-8 bg-blue-600 text-white rounded-xl flex items-center justify-center text-sm shadow">
                         <i class="fa-solid fa-bullseye"></i>
                     </div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">Visi & Misi OSIS</h3>
-                        <p class="text-[10px] text-blue-700 font-semibold">SMAN 1 Sungai Lala</p>
+                        <p class="text-[10px] text-blue-600 font-semibold">SMAN 1 Sungai Lala</p>
                     </div>
                 </div>
-                <div class="bg-white/80 p-3.5 rounded-xl border-2 border-stabiloBorder">
+                <div class="bg-stabiloBg p-3.5 rounded-xl border-2 border-stabiloBorder">
                     <h4 class="font-extrabold text-blue-950 text-xs flex items-center gap-1.5 mb-1">
                         <i class="fa-solid fa-star text-lime-600"></i> VISI OSIS
                     </h4>
                     <p id="text-visi" class="text-slate-800 text-xs leading-relaxed font-semibold text-justify">Belum ada visi yang diatur.</p>
                 </div>
-                <div class="bg-white/80 p-3.5 rounded-xl border-2 border-stabiloBorder">
+                <div class="bg-stabiloBg p-3.5 rounded-xl border-2 border-stabiloBorder">
                     <h4 class="font-extrabold text-blue-950 text-xs flex items-center gap-1.5 mb-1">
                         <i class="fa-solid fa-rocket text-lime-600"></i> MISI OSIS
                     </h4>
-                    <div id="text-misi" class="text-xs text-slate-800 font-semibold leading-relaxed">Belum ada misi yang diatur.</div>
+                    <div id="text-misi" class="text-xs text-slate-800 font-semibold leading-relaxed text-justify whitespace-pre-line">Belum ada misi yang diatur.</div>
                 </div>
             </div>
         </section>
 
         <!-- ================= TAB 2: PENGURUS & PROGRAM KERJA ================= -->
         <section id="page-pengurus" class="page-section space-y-4 hidden">
-            <div class="border-b border-white/30 pb-2 flex items-center gap-2">
-                <i class="fa-solid fa-users text-stabilo text-xl"></i>
+            <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-users text-stabiloBorder text-xl"></i>
                 <div>
-                    <h2 class="text-base font-extrabold text-white">Pengurus & Program Kerja</h2>
-                    <p class="text-xs text-blue-100 font-semibold">Daftar Bidang OSIS & Rencana Kegiatan</p>
+                    <h2 class="text-base font-extrabold text-slate-800">Pengurus & Program Kerja</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Daftar Bidang OSIS & Rencana Kegiatan</p>
                 </div>
             </div>
 
@@ -182,13 +182,13 @@
             </div>
 
             <div id="container-bidang-osis" class="grid grid-cols-1 gap-3">
-                <div class="bg-daun-stabilo rounded-2xl p-6 border border-stabiloBorder text-center text-xs text-slate-600 italic">
+                <div class="bg-white rounded-2xl p-6 border border-blue-200 text-center text-xs text-slate-500 italic">
                     Belum ada data bidang OSIS.
                 </div>
             </div>
 
             <div id="container-proker-osis" class="space-y-3 hidden">
-                <div class="bg-daun-stabilo rounded-2xl p-6 border border-dashed border-stabiloBorder text-center text-xs text-slate-600 italic">
+                <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
                     Belum ada program kerja yang dipublikasikan.
                 </div>
             </div>
@@ -196,11 +196,11 @@
 
         <!-- ================= TAB 3: INFO & GALERI ================= -->
         <section id="page-info" class="page-section space-y-4 hidden">
-            <div class="border-b border-white/30 pb-2 flex items-center gap-2">
-                <i class="fa-solid fa-bullhorn text-stabilo text-xl"></i>
+            <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-bullhorn text-stabiloBorder text-xl"></i>
                 <div>
-                    <h2 class="text-base font-extrabold text-white">Info & Galeri</h2>
-                    <p class="text-xs text-blue-100 font-semibold">Berita, Pengumuman & Dokumentasi Kegiatan OSIS</p>
+                    <h2 class="text-base font-extrabold text-slate-800">Info & Galeri</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Berita, Pengumuman & Dokumentasi Kegiatan OSIS</p>
                 </div>
             </div>
 
@@ -216,14 +216,14 @@
 
             <!-- Sub-halaman Pengumuman -->
             <div id="container-berita-osis" class="space-y-3">
-                <div class="bg-daun-stabilo rounded-2xl p-6 border border-dashed border-stabiloBorder text-center text-xs text-slate-600 italic">
+                <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
                     Belum ada pengumuman terbaru.
                 </div>
             </div>
 
             <!-- Sub-halaman Galeri Kegiatan -->
             <div id="container-galeri-osis" class="space-y-3 hidden">
-                <div class="bg-daun-stabilo p-3.5 rounded-2xl border-2 border-stabiloBorder flex items-center justify-between gap-3">
+                <div class="bg-stabiloBg p-3.5 rounded-2xl border-2 border-stabiloBorder flex items-center justify-between gap-3">
                     <div>
                         <h4 class="font-extrabold text-blue-950 text-xs">Galeri Foto Kegiatan OSIS</h4>
                         <p class="text-[10px] text-slate-700">Dokumentasi foto kegiatan OSIS.</p>
@@ -234,7 +234,7 @@
                 </div>
 
                 <div id="grid-galeri-osis" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div class="col-span-2 sm:col-span-3 bg-daun-stabilo rounded-2xl p-6 border border-dashed border-stabiloBorder text-center text-xs text-slate-600 italic">
+                    <div class="col-span-2 sm:col-span-3 bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
                         Belum ada foto kegiatan di galeri.
                     </div>
                 </div>
@@ -243,14 +243,14 @@
 
         <!-- ================= TAB 4: ASPIRASI (SURAT KALENG) ================= -->
         <section id="page-aspirasi" class="page-section space-y-4 hidden">
-            <div class="border-b border-white/30 pb-2 flex items-center gap-2">
-                <i class="fa-solid fa-envelope-open-text text-stabilo text-xl"></i>
+            <div class="border-b border-blue-200 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-envelope-open-text text-stabiloBorder text-xl"></i>
                 <div>
-                    <h2 class="text-base font-extrabold text-white">Surat Kaleng & Aspirasi</h2>
-                    <p class="text-xs text-blue-100 font-semibold">Sampaikan kritik, saran, atau pertanyaan</p>
+                    <h2 class="text-base font-extrabold text-slate-800">Surat Kaleng & Aspirasi</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Sampaikan kritik, saran, atau pertanyaan</p>
                 </div>
             </div>
-            <div class="bg-daun-stabilo p-4 rounded-2xl border-2 border-stabiloBorder shadow-sm flex items-center justify-between gap-3">
+            <div class="bg-stabiloBg p-4 rounded-2xl border-2 border-stabiloBorder shadow-sm flex items-center justify-between gap-3">
                 <div>
                     <h4 class="font-extrabold text-blue-950 text-xs">Punya Kritik, Saran, atau Pertanyaan?</h4>
                     <p class="text-[10px] text-slate-700">Masuk akun dulu untuk mengirim aspirasi.</p>
@@ -260,7 +260,7 @@
                 </button>
             </div>
             <div id="container-list-surat" class="space-y-3">
-                <div class="bg-daun-stabilo rounded-2xl p-6 border border-dashed border-stabiloBorder text-center text-xs text-slate-600 italic">
+                <div class="bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
                     Belum ada aspirasi atau surat kaleng.
                 </div>
             </div>
@@ -268,16 +268,16 @@
 
         <!-- ================= TAB 5: AKUN (LOGIN & PANEL ROLE) ================= -->
         <section id="page-akun" class="page-section space-y-4 hidden">
-            <div id="header-akun-portal" class="border-b border-white/30 pb-2 flex items-center gap-2">
-                <i class="fa-solid fa-circle-user text-stabilo text-xl"></i>
+            <div id="header-akun-portal" class="border-b border-blue-200 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-circle-user text-stabiloBorder text-xl"></i>
                 <div>
-                    <h2 class="text-base font-extrabold text-white">Akun & Akses Portal</h2>
-                    <p class="text-xs text-blue-100 font-semibold">Login NISN / ID Akun, Profil & Panel Pengelola</p>
+                    <h2 class="text-base font-extrabold text-slate-800">Akun & Akses Portal</h2>
+                    <p class="text-xs text-blue-600 font-semibold">Login NISN / ID Akun, Profil & Panel Pengelola</p>
                 </div>
             </div>
 
             <!-- Form Login (Ikut Bergulir) -->
-            <div id="box-login-akun" class="bg-daun-stabilo rounded-2xl p-5 border-2 border-stabiloBorder shadow-sm space-y-3">
+            <div id="box-login-akun" class="bg-white rounded-2xl p-5 border-2 border-blue-700 shadow-sm space-y-3">
                 <div class="bg-blue-900 text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded-full inline-block tracking-wide">
                     Login Portal
                 </div>
@@ -302,62 +302,63 @@
 
             <!-- Profil & Menu Setelah Login -->
             <div id="box-user-aktif" class="hidden space-y-4">
-                <!-- 2 Kotak Terpisah Sejajar (Foto Full Kotak + Pensil Sudut Kecil | Identitas Rata Tengah + Motif Daun) -->
-                <div class="flex items-stretch gap-3.5">
-                    <!-- Kotak Foto Full -->
-                    <div class="relative w-32 sm:w-36 min-h-[144px] rounded-2xl bg-blue-50 border-2 border-stabiloBorder shadow-sm overflow-hidden shrink-0 flex items-center justify-center text-blue-300 text-4xl">
-                        <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
-                        <i id="icon-profil-user" class="fa-solid fa-user"></i>
-                        <button type="button" onclick="gantiFotoProfil()" title="Ganti Foto" aria-label="Ganti Foto"
-                            class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-white/95 hover:bg-stabilo text-blue-950 border border-stabiloBorder shadow flex items-center justify-center text-[9px] transition">
-                            <i class="fa-solid fa-pencil"></i>
+                <!-- Kartu Profil 2 Kolom (1:1) -->
+                <div class="bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm grid grid-cols-2 gap-3 items-center">
+                    <!-- Kolom 1: Foto Profil -->
+                    <div class="flex flex-col items-center gap-1.5">
+                        <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-blue-50 border-2 border-stabiloBorder overflow-hidden flex items-center justify-center text-blue-300 text-3xl shrink-0">
+                            <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
+                            <i id="icon-profil-user" class="fa-solid fa-user"></i>
+                        </div>
+                        <button type="button" onclick="gantiFotoProfil()" class="text-[10px] font-bold text-blue-600 hover:text-blue-800 underline">
+                            Ganti Foto
                         </button>
                     </div>
-                    <!-- Kotak Identitas Rata Tengah + Motif Daun Stabilo -->
-                    <div class="bg-daun-stabilo relative flex-1 min-w-0 rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm overflow-hidden flex flex-col items-center justify-center text-center space-y-1">
-                        <h3 id="profil-nama-user" class="relative z-10 text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">-</h3>
-                        <p id="profil-meta-user" class="relative z-10 text-xs text-slate-600 font-semibold break-words">-</p>
-                        <span id="badge-role-user" class="relative z-10 inline-block w-fit bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
+                    <!-- Kolom 2: Identitas -->
+                    <div class="space-y-1 min-w-0">
+                        <h3 id="profil-nama-user" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">-</h3>
+                        <p id="profil-meta-user" class="text-xs text-slate-500 font-semibold break-words">-</p>
+                        <span id="badge-role-user" class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
                     </div>
                 </div>
 
                 <!-- Slot Menu Khusus Admin Utama (Herru) -->
-                <div id="panel-admin-utama" class="bg-daun-stabilo hidden rounded-2xl p-4 border-2 border-amber-400 shadow-sm space-y-2.5">
+                <div id="panel-admin-utama" class="hidden bg-white rounded-2xl p-4 border-2 border-amber-400 shadow-sm space-y-2.5">
                     <h4 class="text-xs font-extrabold text-amber-800 uppercase tracking-wide flex items-center gap-1.5">
                         <i class="fa-solid fa-shield-halved"></i> Panel Admin Utama
                     </h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div class="p-3 rounded-xl bg-amber-50/95 border border-amber-200 font-bold text-slate-800">
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
                             <i class="fa-solid fa-image text-blue-600 mr-1.5"></i> Logo, Struktur & Bidang OSIS
                         </div>
-                        <div class="p-3 rounded-xl bg-amber-50/95 border border-amber-200 font-bold text-slate-800">
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
                             <i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i> Import .xlsx Data Master
                         </div>
-                        <div class="p-3 rounded-xl bg-amber-50/95 border border-amber-200 font-bold text-slate-800">
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
                             <i class="fa-solid fa-sliders text-indigo-600 mr-1.5"></i> Atur Profil & Kontak OSIS
                         </div>
-                        <div class="p-3 rounded-xl bg-amber-50/95 border border-amber-200 font-bold text-slate-800">
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold text-slate-800">
                             <i class="fa-solid fa-user-gear text-amber-600 mr-1.5"></i> Kelola Akun & Role Admin
                         </div>
                     </div>
                 </div>
 
                 <!-- Slot Menu Khusus Admin OSIS & Admin Utama -->
-                <div id="panel-admin-osis" class="bg-daun-stabilo hidden rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm space-y-2.5">
+                <div id="panel-admin-osis" class="hidden bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm space-y-2.5">
                     <h4 class="text-xs font-extrabold text-blue-950 uppercase tracking-wide flex items-center gap-1.5">
                         <i class="fa-solid fa-screwdriver-wrench text-lime-600"></i> Panel Admin OSIS
                     </h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div class="p-3 rounded-xl bg-white/90 border border-stabiloBorder font-bold text-slate-800">
+                        <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
                             <i class="fa-solid fa-pen-to-square text-blue-600 mr-1.5"></i> Buat / Edit Pengumuman & Foto
                         </div>
-                        <div class="p-3 rounded-xl bg-white/90 border border-stabiloBorder font-bold text-slate-800">
+                        <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
                             <i class="fa-solid fa-images text-emerald-600 mr-1.5"></i> Upload / Hapus Galeri Kegiatan
                         </div>
-                        <div class="p-3 rounded-xl bg-white/90 border border-stabiloBorder font-bold text-slate-800">
+                        <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
                             <i class="fa-solid fa-comments text-amber-600 mr-1.5"></i> Moderasi & Balas Komentar
                         </div>
-                        <div class="p-3 rounded-xl bg-white/90 border border-stabiloBorder font-bold text-slate-800">
+                        <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder font-bold text-slate-800">
                             <i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i> Tambah Anggota / Peserta Login
                         </div>
                     </div>
@@ -365,11 +366,11 @@
             </div>
 
             <!-- Kontak & Bantuan -->
-            <div class="bg-daun-stabilo rounded-2xl p-4 border border-stabiloBorder shadow-sm space-y-2.5">
+            <div class="bg-white rounded-2xl p-4 border border-blue-200 shadow-sm space-y-2.5">
                 <h4 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                     <i class="fa-solid fa-headset text-blue-600"></i> Bantuan & Kontak OSIS
                 </h4>
-                <div id="container-kontak-osis" class="text-xs text-slate-600 italic">
+                <div id="container-kontak-osis" class="text-xs text-slate-500 italic">
                     Belum ada data kontak yang diatur Admin Utama.
                 </div>
             </div>
@@ -381,9 +382,9 @@
         </section>
 
         <!-- FOOTER MENGALIR (IKUT BERGULIR DI BAWAH KONTEN) -->
-        <footer class="pt-4 pb-2 text-center space-y-0.5 border-t border-white/30">
-            <p class="text-[10px] sm:text-xs font-semibold text-white">&copy; 2026 OSIS SMAN 1 SUNGAI LALA</p>
-            <p class="text-[10px] sm:text-xs font-black text-stabilo tracking-wide">Dikembangkan oleh: HERRU SUYANTO, S.Pd.</p>
+        <footer class="pt-4 pb-2 text-center space-y-0.5 border-t border-blue-200/80">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-600">&copy; 2026 OSIS SMAN 1 SUNGAI LALA</p>
+            <p class="text-[10px] sm:text-xs font-black text-lime-700 tracking-wide">Dikembangkan oleh: HERRU SUYANTO, S.Pd.</p>
         </footer>
     </main>
 
