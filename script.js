@@ -1255,18 +1255,42 @@ function bukaLightbox(src) {
     const modal = document.getElementById('imgLightboxModal');
     const img = document.getElementById('imgLightboxContent');
     if (!modal || !img) return;
+    modal.style.zIndex = '2147483647';
     img.src = src;
     modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
     window.portalHistoryOpenOverlay('lightbox');
 }
 
 function tutupLightbox(fromPopState = false) {
     const modal = document.getElementById('imgLightboxModal');
     const img = document.getElementById('imgLightboxContent');
-    if (modal) modal.classList.remove('active');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.style.zIndex = '';
+    }
     if (img) img.src = '';
+    document.body.style.overflow = '';
     window.portalHistoryCloseOverlay('lightbox', fromPopState);
 }
+
+window.bukaLightbox = bukaLightbox;
+window.tutupLightbox = tutupLightbox;
+
+document.addEventListener('click', (e) => {
+    const img = e.target.closest('img');
+    if (!img) return;
+    if (img.closest('#imgLightboxModal') || img.closest('#osisGlobalLightboxModal')) return;
+    if (img.classList.contains('dd-thumb') || img.hasAttribute('data-thumb-idx')) return;
+    if (img.classList.contains('no-lightbox')) return;
+    if (img.closest('button, a')) return;
+
+    const src = img.dataset.fullSrc || img.dataset.full || img.currentSrc || img.src;
+    if (!src) return;
+    e.preventDefault();
+    e.stopPropagation();
+    bukaLightbox(src);
+}, true);
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') tutupLightbox();
