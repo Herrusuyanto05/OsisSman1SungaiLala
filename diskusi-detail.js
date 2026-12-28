@@ -298,9 +298,16 @@
         currentCtx = { tipe, id: item?.id ?? '', item: item || {} };
 
         const photos = parseFotoList(item);
-        const badgeText = (tipe === 'galeri' && photos.length > 1)
+        let badgeText = (tipe === 'galeri' && photos.length > 1)
             ? `${badgeMap[tipe]} • ${photos.length} Foto`
             : (badgeMap[tipe] || 'Detail');
+
+        if (tipe === 'aspirasi') {
+            const namaDariIsi = parsed.pengirim ? parsed.pengirim.split('/')[0].trim() : '';
+            badgeText = item?.anonim
+                ? 'ANONIM'
+                : String(item?.nama || namaDariIsi || 'Aspirasi Siswa').trim();
+        }
 
         document.getElementById('diskusiBadge').textContent = badgeText;
         document.getElementById('diskusiJudul').textContent = judulTampil;
