@@ -1231,4 +1231,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initAdminPanelTracker();
 
     syncAllFromSupabase();
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+    }
 });
