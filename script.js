@@ -1210,6 +1210,7 @@ function cekSesiUI() {
     const raw = localStorage.getItem('user_login');
     const boxLogin = document.getElementById('box-login-akun');
     const boxUser = document.getElementById('box-user-aktif');
+    const subjudulAkun = document.getElementById('subjudul-akun-portal');
     const panelUtama = document.getElementById('panel-admin-utama');
     const panelOsis = document.getElementById('panel-admin-osis');
     const btnUploadGaleri = document.getElementById('btn-upload-galeri');
@@ -1218,6 +1219,7 @@ function cekSesiUI() {
         PortalState.user = null;
         boxLogin?.classList.remove('hidden');
         boxUser?.classList.add('hidden');
+        subjudulAkun?.classList.remove('hidden');
         panelUtama?.classList.add('hidden');
         panelOsis?.classList.add('hidden');
         btnUploadGaleri?.classList.add('hidden');
@@ -1232,6 +1234,7 @@ function cekSesiUI() {
 
         boxLogin?.classList.add('hidden');
         boxUser?.classList.remove('hidden');
+        subjudulAkun?.classList.add('hidden');
 
         const namaEl = document.getElementById('profil-nama-user');
         const metaEl = document.getElementById('profil-meta-user');
@@ -1248,6 +1251,7 @@ function cekSesiUI() {
         btnUploadGaleri?.classList.toggle('hidden', !isAdmin);
     } catch (_) {
         localStorage.removeItem('user_login');
+        subjudulAkun?.classList.remove('hidden');
     }
 }
 
