@@ -1,26 +1,19 @@
-/* Custom styling tambahan untuk Portal OSIS SMAN 1 Sungai Lala */
-html, body {
-    max-width: 100%;
-    overflow-x: hidden;
+/* Ruang aman untuk bottom navigation di HP / PWA */
+body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
 }
 
-.page-section {
-    animation: fadeIn 0.22s ease-out;
+.bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom);
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* Lightbox Zoom Foto */
+/* Lightbox zoom foto */
 #imgLightboxModal {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 9999;
-    background: rgba(15, 23, 42, 0.92);
-    backdrop-filter: blur(6px);
+    background: rgba(2, 6, 23, 0.92);
     align-items: center;
     justify-content: center;
     padding: 16px;
@@ -30,26 +23,18 @@ html, body {
     display: flex;
 }
 
-/* Ruang aman bawah agar konten tidak tertutup bottom-nav */
-main {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-}
-
-.bottom-nav {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-/* Toast Notifikasi (pengganti alert bawaan) */
+/* Toast notifikasi */
 #osisToastContainer {
     position: fixed;
-    top: 14px;
+    top: 16px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 10000;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    width: min(92vw, 420px);
+    width: calc(100% - 24px);
+    max-width: 460px;
     pointer-events: none;
 }
 
@@ -59,71 +44,87 @@ main {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 11px 14px;
-    border-radius: 14px;
-    background: #0f172a;
-    color: #f8fafc;
+    background: #f7fee7;
+    color: #172554;
     border: 2px solid #84cc16;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+    border-radius: 14px;
+    padding: 10px 14px;
     font-size: 12px;
-    font-weight: 700;
-    line-height: 1.35;
+    font-weight: 800;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
 }
 
 .osis-toast.error {
-    background: #450a0a;
+    background: #fef2f2;
+    color: #991b1b;
     border-color: #f87171;
-    color: #fef2f2;
 }
 
-/* Foto Bidang OSIS full-width proporsional */
+/* Foto bidang full-width */
 .foto-bidang-full {
     width: 100%;
-    aspect-ratio: 16 / 10;
-    height: auto;
-    max-height: 260px;
+    max-height: 280px;
     object-fit: cover;
-    object-position: center 20%;
+    object-position: top;
     border-radius: 12px;
-    border: 1px solid #bfdbfe;
     cursor: zoom-in;
-    display: block;
 }
 
-/* List bernomor rapi (Misi & Bidang OSIS) */
+/* List bernomor (Bidang & Misi) */
 .list-bernomor-item,
 .misi-item {
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    margin-bottom: 5px;
-}
-
-.list-bernomor-item:last-child,
-.misi-item:last-child {
-    margin-bottom: 0;
 }
 
 .list-bernomor-no,
 .misi-no {
-    flex: 0 0 22px;
+    flex: 0 0 auto;
+    min-width: 20px;
     font-weight: 800;
-    color: #4d7c0f;
-    text-align: right;
+    color: #3f6212;
 }
 
 .list-bernomor-teks,
 .misi-teks {
     flex: 1 1 auto;
     min-width: 0;
-    text-align: justify;
-    text-justify: inter-word;
-    overflow-wrap: anywhere;
-    word-break: normal;
-    hyphens: none;
 }
 
-/* Kartu Kontak & Bantuan OSIS */
+/* Misi OSIS model tabel rapat 2 kolom (No | Isi Misi) */
+#text-misi {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+#text-misi .misi-item {
+    display: table-row;
+}
+
+#text-misi .misi-no,
+#text-misi .misi-teks {
+    display: table-cell;
+    padding: 3px 0;
+    vertical-align: top;
+    line-height: 1.35;
+}
+
+#text-misi .misi-no {
+    width: 26px;
+    padding-right: 6px;
+    font-weight: 800;
+    color: #3f6212;
+    white-space: nowrap;
+}
+
+#text-misi .misi-teks {
+    color: #1e293b;
+}
+
+/* Kartu kontak & tombol sosial */
 .kontak-card-item {
     display: flex;
     align-items: center;
@@ -131,48 +132,37 @@ main {
     gap: 10px;
     padding: 10px 12px;
     border-radius: 14px;
-    background: #ffffff;
-    border: 1px solid #dbeafe;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    background: #f8fafc;
+    border: 1px solid #bfdbfe;
 }
 
 .kontak-btn-group {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
 }
 
 .kontak-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
+    color: #ffffff;
+    font-size: 14px;
     text-decoration: none;
-    transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.kontak-icon-btn:active {
-    transform: scale(0.94);
 }
 
 .kontak-icon-btn.wa {
-    background: #dcfce7;
-    color: #16a34a;
-    border: 1px solid #86efac;
+    background: #16a34a;
 }
 
 .kontak-icon-btn.ig {
-    background: #fce7f3;
-    color: #db2777;
-    border: 1px solid #f9a8d4;
+    background: #db2777;
 }
 
 .kontak-icon-btn.tt {
-    background: #f1f5f9;
-    color: #0f172a;
-    border: 1px solid #cbd5e1;
+    background: #0f172a;
 }
