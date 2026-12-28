@@ -45,7 +45,7 @@
 
                 <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1">
                     <div id="diskusiFotoWrap" class="hidden rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-                        <img id="diskusiFoto" src="" alt="Foto" class="w-full max-h-64 object-cover">
+                        <img id="diskusiFoto" src="" alt="Foto" class="w-full max-h-64 object-cover cursor-zoom-in">
                     </div>
 
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
@@ -75,6 +75,16 @@
         document.body.appendChild(modalEl);
         document.getElementById('diskusiCloseBtn').addEventListener('click', closeModal);
         document.getElementById('formDiskusiKomentar').addEventListener('submit', handleSubmitKomentar);
+
+        const fotoImg = document.getElementById('diskusiFoto');
+        fotoImg.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const src = fotoImg.currentSrc || fotoImg.src || '';
+            if (src && typeof window.bukaLightbox === 'function') {
+                window.bukaLightbox(src);
+            }
+        });
+
         return modalEl;
     }
 
@@ -189,7 +199,7 @@
 
         const fotoWrap = document.getElementById('diskusiFotoWrap');
         const fotoImg = document.getElementById('diskusiFoto');
-        const fotoUrl = item?.foto || item?.gambar || item?.url || '';
+        const fotoUrl = item?.foto || item?.foto_url || item?.gambar || item?.url || '';
         if (fotoUrl) {
             fotoImg.src = fotoUrl;
             fotoWrap.classList.remove('hidden');
@@ -276,7 +286,7 @@
                         ...fallback,
                         ...(found || {}),
                         id: (found && found.id != null) ? found.id : fallback.id,
-                        foto: (found && (found.foto || found.gambar || found.url)) || fallback.foto
+                        foto: (found && (found.foto || found.foto_url || found.gambar || found.url)) || fallback.foto
                     });
                 });
             });
