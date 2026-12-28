@@ -1,4 +1,6 @@
 (function () {
+    let selectedFiles = [];
+
     function notify(msg, isErr = false) {
         if (typeof window.tampilNotif === 'function') {
             window.tampilNotif(msg, isErr ? 'error' : 'ok');
@@ -16,36 +18,80 @@
         });
     }
 
-    function syncGaleriCards() {
-        const list = (typeof PortalState !== 'undefined' && Array.isArray(PortalState.cache?.galeri))
-            ? PortalState.cache.galeri
-            : [];
-        const pageInfo = document.getElementById('page-info') || document.body;
-
-        pageInfo.querySelectorAll('img').forEach(img => {
-            const card = img.closest('[data-galeri-id], .galeri-card, .bg-white.rounded-2xl, .bg-white.rounded-3xl, article');
-            const id = card?.dataset?.galeriId;
-            const judulCard = (card?.querySelector('h3, h4, .font-black, .font-bold')?.textContent || '').trim();
-
-            const match = list.find(g =>
-                (id && String(g.id) === String(id)) ||
-                (judulCard && g.judul === judulCard)
-            );
-            const srcValid = match?.foto || img.dataset.src || img.getAttribute('data-foto') || '';
-
-            if (!img.dataset.galeriErrFix) {
-                img.dataset.galeriErrFix = '1';
-                img.addEventListener('error', () => {
-                    if (srcValid && img.src !== srcValid) {
-                        img.src = srcValid;
-                    }
-                });
-            }
-
-            if ((!img.getAttribute('src') || (img.complete && img.naturalWidth === 0)) && srcValid) {
-                img.src = srcValid;
-            }
+    function compressFileToDataUrl(file, maxWidth = 1280, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const scale = Math.min(1, maxWidth / img.width);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => fileToDataUrl(file).then(resolve, reject);
+                img.src = String(reader.result || '');
+            };
+            reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
+            reader.readAsDataURL(file);
         });
+    }
+
+    function renderPreviews() {
+        const previewWrap = document.getElementById('galeriPreviewWrap');
+        const previewGrid = document.getElementById('galeriPreviewGrid');
+        const countLabel = document.getElementById('galeriPreviewCount');
+        if (!previewWrap || !previewGrid) return;
+
+        if (!selectedFiles.length) {
+            previewWrap.classList.add('hidden');
+            previewGrid.innerHTML = '';
+            if (countLabel) countLabel.textContent = '';
+            return;
+        }
+
+        previewWrap.classList.remove('hidden');
+        if (countLabel) countLabel.textContent = `${selectedFiles.length} foto dipilih (1 postingan album)`;
+
+        previewGrid.innerHTML = selectedFiles.map((item, idx) => `
+            <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-white aspect-square">
+                <img src="${item.url}" alt="Preview ${idx + 1}" class="w-full h-full object-cover">
+                <button type="button" data-remove-idx="${idx}" title="Hapus foto"
+                    class="galeri-remove-foto absolute top-1 right-1 w-6 h-6 rounded-full bg-slate-900/75 text-white text-[10px] flex items-center justify-center hover:bg-rose-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        `).join('');
+
+        previewGrid.querySelectorAll('.galeri-remove-foto').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.dataset.removeIdx);
+                const removed = selectedFiles[idx];
+                if (removed?.url) URL.revokeObjectURL(removed.url);
+                selectedFiles.splice(idx, 1);
+                syncFileInput();
+                renderPreviews();
+            });
+        });
+    }
+
+    function syncFileInput() {
+        const fileInput = document.getElementById('galeriFileInput');
+        if (!fileInput || typeof DataTransfer === 'undefined') return;
+        const dt = new DataTransfer();
+        selectedFiles.forEach(item => dt.items.add(item.file));
+        fileInput.files = dt.files;
+    }
+
+    function clearSelectedFiles() {
+        selectedFiles.forEach(item => {
+            if (item?.url) URL.revokeObjectURL(item.url);
+        });
+        selectedFiles = [];
+        renderPreviews();
     }
 
     function ensureModal() {
@@ -60,7 +106,7 @@
                 <div class="px-5 py-4 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between">
                     <div>
                         <h3 class="text-sm font-black text-blue-950">Upload Foto Galeri OSIS</h3>
-                        <p class="text-[11px] text-slate-600">Pilih foto lalu isi judul kegiatan</p>
+                        <p class="text-[11px] text-slate-600">Bisa pilih 1 atau beberapa foto sekaligus (jadi 1 postingan)</p>
                     </div>
                     <button type="button" id="galeriUploadClose" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
                         <i class="fa-solid fa-xmark"></i>
@@ -75,13 +121,14 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-extrabold text-blue-950 mb-1.5">File Foto</label>
-                        <input type="file" id="galeriFileInput" accept="image/*" required
+                        <label class="block text-xs font-extrabold text-blue-950 mb-1.5">File Foto (Multi-pilih)</label>
+                        <input type="file" id="galeriFileInput" accept="image/*" multiple required
                             class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-stabilo file:text-blue-950 file:font-bold">
                     </div>
 
-                    <div id="galeriPreviewWrap" class="hidden rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
-                        <img id="galeriPreviewImg" src="" alt="Preview" class="w-full max-h-48 object-cover">
+                    <div id="galeriPreviewWrap" class="hidden rounded-2xl p-2.5 border border-slate-200 bg-slate-50 space-y-2">
+                        <p id="galeriPreviewCount" class="text-[11px] font-bold text-blue-950"></p>
+                        <div id="galeriPreviewGrid" class="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto"></div>
                     </div>
 
                     <button type="submit" id="btnSubmitGaleriUpload"
@@ -98,31 +145,36 @@
         document.getElementById('galeriUploadClose').addEventListener('click', closeModal);
 
         const fileInput = document.getElementById('galeriFileInput');
-        const previewWrap = document.getElementById('galeriPreviewWrap');
-        const previewImg = document.getElementById('galeriPreviewImg');
 
         fileInput.addEventListener('change', () => {
-            const f = fileInput.files && fileInput.files[0];
-            if (!f) {
-                previewWrap.classList.add('hidden');
-                return;
-            }
-            previewImg.src = URL.createObjectURL(f);
-            previewWrap.classList.remove('hidden');
+            const files = Array.from(fileInput.files || []);
+            clearSelectedFiles();
+            if (!files.length) return;
+            selectedFiles = files.map(file => ({
+                file,
+                url: URL.createObjectURL(file)
+            }));
+            renderPreviews();
         });
 
         document.getElementById('formGaleriUpload').addEventListener('submit', async (e) => {
             e.preventDefault();
             const judul = document.getElementById('galeriJudulInput').value.trim();
-            const file = fileInput.files && fileInput.files[0];
-            if (!judul || !file) return notify('Lengkapi judul dan file foto.', true);
+            const files = selectedFiles.length ? selectedFiles.map(x => x.file) : Array.from(fileInput.files || []);
+            if (!judul || !files.length) return notify('Lengkapi judul dan minimal 1 file foto.', true);
 
             const btn = document.getElementById('btnSubmitGaleriUpload');
             btn.disabled = true;
-            btn.textContent = 'Mengupload...';
+            btn.textContent = `Mengupload (${files.length} foto)...`;
 
             try {
-                const fotoData = await fileToDataUrl(file);
+                const fotoList = [];
+                for (const file of files) {
+                    const dataUrl = await compressFileToDataUrl(file);
+                    fotoList.push(dataUrl);
+                }
+
+                const fotoPayload = fotoList.length === 1 ? fotoList[0] : JSON.stringify(fotoList);
                 const tanggal = new Date().toISOString().slice(0, 10);
 
                 if (typeof window.sbRequest !== 'function') {
@@ -132,7 +184,7 @@
                 const inserted = await window.sbRequest('galeri_osis', '', {
                     method: 'POST',
                     headers: { Prefer: 'return=representation' },
-                    body: JSON.stringify([{ judul, foto: fotoData, tanggal }])
+                    body: JSON.stringify([{ judul, foto: fotoPayload, tanggal }])
                 });
 
                 const createdRow = Array.isArray(inserted) ? inserted[0] : inserted;
@@ -142,13 +194,12 @@
 
                 document.getElementById('galeriJudulInput').value = '';
                 fileInput.value = '';
-                previewWrap.classList.add('hidden');
+                clearSelectedFiles();
                 closeModal();
-                notify('Foto galeri berhasil diupload.');
-                syncGaleriCards();
+                notify(fotoList.length > 1 ? `Album ${fotoList.length} foto berhasil diupload.` : 'Foto galeri berhasil diupload.');
 
                 if (typeof window.syncAllFromSupabase === 'function') {
-                    window.syncAllFromSupabase().then(syncGaleriCards).catch(() => {});
+                    window.syncAllFromSupabase().catch(() => {});
                 }
             } catch (err) {
                 notify('Gagal upload galeri: ' + (err.message || err), true);
@@ -186,7 +237,6 @@
                 }, true);
             }
         });
-        syncGaleriCards();
     }
 
     window.openGaleriUploadModal = openModal;
