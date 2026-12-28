@@ -92,12 +92,12 @@ body {
     min-width: 0;
 }
 
-/* Misi OSIS model tabel rapat 2 kolom (No | Isi Misi) */
+/* Misi OSIS model tabel rapat 2 kolom (No | Isi Misi rata kanan-kiri) */
 #text-misi {
     display: table;
     width: 100%;
     border-collapse: collapse;
-    text-align: left;
+    table-layout: fixed;
 }
 
 #text-misi .misi-item {
@@ -113,15 +113,19 @@ body {
 }
 
 #text-misi .misi-no {
-    width: 26px;
+    width: 28px;
     padding-right: 6px;
     font-weight: 800;
     color: #3f6212;
     white-space: nowrap;
+    text-align: left;
 }
 
 #text-misi .misi-teks {
     color: #1e293b;
+    text-align: justify;
+    text-justify: inter-word;
+    overflow-wrap: anywhere;
 }
 
 /* Kartu kontak & tombol sosial */
