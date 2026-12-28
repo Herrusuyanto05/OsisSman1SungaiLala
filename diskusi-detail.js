@@ -214,10 +214,20 @@
 
     function isCardClickable(el) {
         if (!el || el.dataset.detailBound) return false;
-        if (el.closest('#diskusiDetailModal, #aspirasiPopupModal')) return false;
+        if (el.closest('#diskusiDetailModal, #aspirasiPopupModal, #galeriUploadModal, nav, header')) return false;
+        if (el.id && /^subtab-|^btn-upload/i.test(el.id)) return false;
         if (el.querySelector('button, input, textarea, select')) return false;
+        if (el.querySelector('.bg-white.rounded-2xl, .bg-white.rounded-3xl, article')) return false;
+
+        const txt = (el.textContent || '').trim().toLowerCase();
+        if (
+            txt === 'belum ada foto kegiatan di galeri.' ||
+            txt === 'belum ada pengumuman terbaru.' ||
+            txt === 'belum ada aspirasi atau surat kaleng.'
+        ) {
+            return false;
+        }
         const hasImg = !!el.querySelector('img');
-        const txt = (el.textContent || '').trim();
         if (!hasImg && (!txt || txt.length < 4)) return false;
         return true;
     }
@@ -237,60 +247,35 @@
         };
     }
 
+    function bindList(container, list, tipe, prefix) {
+        if (!container) return;
+        const cards = container.querySelectorAll('[data-galeri-id], [data-pengumuman-id], [data-aspirasi-id], .bg-white.rounded-2xl, .bg-white.rounded-3xl, article');
+        let idx = 0;
+        cards.forEach(card => {
+            if (!isCardClickable(card)) return;
+            const currentIdx = idx++;
+            card.dataset.detailBound = '1';
+            card.classList.add('cursor-pointer', 'hover:border-blue-400', 'transition');
+            card.addEventListener('click', (ev) => {
+                if (ev.target.closest('button, a, input, textarea, select')) return;
+                const attrId = card.dataset.galeriId || card.dataset.pengumumanId || card.dataset.aspirasiId;
+                const found = attrId ? list.find(x => String(x.id) === String(attrId)) : list[currentIdx];
+                const fallback = extractFromCard(card, `${prefix}-${currentIdx}`, tipe);
+                openDetail(tipe, {
+                    ...fallback,
+                    ...(found || {}),
+                    id: (found && found.id != null) ? found.id : fallback.id,
+                    foto: (found && (found.foto || found.foto_url || found.gambar || found.url)) || fallback.foto
+                });
+            });
+        });
+    }
+
     function bindCards() {
         const cache = (typeof PortalState !== 'undefined' && PortalState.cache) ? PortalState.cache : {};
-        const aspirasiList = cache.aspirasi || [];
-        const pengumumanList = cache.pengumuman || cache.info || [];
-        const galeriList = cache.galeri || [];
-
-        const pageAsp = document.getElementById('page-aspirasi');
-        if (pageAsp) {
-            pageAsp.querySelectorAll('.bg-white.rounded-2xl, .bg-white.rounded-3xl, [data-aspirasi-id]').forEach((card, idx) => {
-                if (!isCardClickable(card)) return;
-                card.dataset.detailBound = '1';
-                card.classList.add('cursor-pointer', 'hover:border-blue-400', 'transition');
-                card.addEventListener('click', () => {
-                    const id = card.dataset.aspirasiId;
-                    const found = id ? aspirasiList.find(x => String(x.id) === String(id)) : aspirasiList[idx];
-                    openDetail('aspirasi', found || extractFromCard(card, `asp-${idx}`, 'aspirasi'));
-                });
-            });
-        }
-
-        const pageInfo = document.getElementById('page-info') || document.getElementById('page-beranda');
-        if (pageInfo) {
-            const candidates = pageInfo.querySelectorAll(
-                '[data-galeri-id], .galeri-card, [data-pengumuman-id], .pengumuman-card, .bg-white.rounded-2xl, .bg-white.rounded-3xl, .bg-white.rounded-xl, article'
-            );
-            let aspOrInfoIdx = 0;
-            let galIdx = 0;
-            candidates.forEach(card => {
-                if (!isCardClickable(card)) return;
-                const isGaleri = !!(
-                    card.dataset.galeriId ||
-                    card.classList.contains('galeri-card') ||
-                    card.closest('[id*="galeri"], [data-tab="galeri"], .galeri-grid') ||
-                    (card.querySelector('img') && !(card.dataset.pengumumanId || card.classList.contains('pengumuman-card')))
-                );
-                const tipe = isGaleri ? 'galeri' : 'pengumuman';
-                const idx = isGaleri ? galIdx++ : aspOrInfoIdx++;
-
-                card.dataset.detailBound = '1';
-                card.classList.add('cursor-pointer', 'hover:border-blue-400', 'transition');
-                card.addEventListener('click', () => {
-                    const list = isGaleri ? galeriList : pengumumanList;
-                    const attrId = card.dataset.galeriId || card.dataset.pengumumanId;
-                    const found = attrId ? list.find(x => String(x.id) === String(attrId)) : list[idx];
-                    const fallback = extractFromCard(card, `${tipe}-${idx}`, tipe);
-                    openDetail(tipe, {
-                        ...fallback,
-                        ...(found || {}),
-                        id: (found && found.id != null) ? found.id : fallback.id,
-                        foto: (found && (found.foto || found.foto_url || found.gambar || found.url)) || fallback.foto
-                    });
-                });
-            });
-        }
+        bindList(document.getElementById('container-list-surat'), cache.aspirasi || [], 'aspirasi', 'asp');
+        bindList(document.getElementById('container-berita-osis'), cache.pengumuman || cache.info || [], 'pengumuman', 'peng');
+        bindList(document.getElementById('grid-galeri-osis'), cache.galeri || [], 'galeri', 'gal');
     }
 
     window.openDiskusiDetail = openDetail;
