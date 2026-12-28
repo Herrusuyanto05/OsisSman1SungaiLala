@@ -57,6 +57,18 @@
         return [raw];
     }
 
+    function scrollKomentarKeBawah() {
+        const listEl = document.getElementById('diskusiKomentarList');
+        if (!listEl) return;
+        const jump = () => {
+            listEl.scrollTop = listEl.scrollHeight;
+        };
+        requestAnimationFrame(() => {
+            jump();
+            requestAnimationFrame(jump);
+        });
+    }
+
     function renderAlbumGallery(photos) {
         const fotoWrap = document.getElementById('diskusiFotoWrap');
         const fotoImg = document.getElementById('diskusiFoto');
@@ -116,8 +128,8 @@
         modalEl.id = 'diskusiDetailModal';
         modalEl.className = 'fixed inset-0 z-50 hidden bg-slate-950/50 flex items-end sm:items-center justify-center p-2 sm:p-4';
         modalEl.innerHTML = `
-            <div class="bg-white w-full max-w-xl max-h-[88vh] rounded-3xl border-2 border-stabiloBorder shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
-                <div class="px-5 py-3.5 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between gap-2">
+            <div class="bg-white w-full max-w-xl max-h-[90vh] rounded-3xl border-2 border-stabiloBorder shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+                <div class="px-5 py-3.5 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between gap-2 shrink-0">
                     <div>
                         <span id="diskusiBadge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white border border-stabiloBorder text-blue-950">Detail</span>
                         <h3 id="diskusiJudul" class="text-sm font-black text-blue-950 mt-1"></h3>
@@ -127,29 +139,31 @@
                     </button>
                 </div>
 
-                <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1">
-                    <div id="diskusiFotoWrap" class="hidden space-y-2">
-                        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-                            <img id="diskusiFoto" src="" alt="Foto" class="w-full max-h-64 object-cover cursor-zoom-in">
+                <div class="p-4 sm:p-5 space-y-3.5 text-xs flex-1 min-h-0 flex flex-col overflow-hidden">
+                    <div class="space-y-3 shrink-0">
+                        <div id="diskusiFotoWrap" class="hidden space-y-2">
+                            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                                <img id="diskusiFoto" src="" alt="Foto" class="w-full max-h-48 object-cover cursor-zoom-in">
+                            </div>
+                            <div id="diskusiAlbumThumbs" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
                         </div>
-                        <div id="diskusiAlbumThumbs" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 max-h-36 overflow-y-auto overscroll-contain">
+                            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 font-bold">
+                                <span id="diskusiPengirim" class="text-blue-950"></span>
+                                <span id="diskusiTanggal" class="text-[10px] text-slate-400"></span>
+                            </div>
+                            <p id="diskusiIsi" class="text-sm text-slate-800 whitespace-pre-line leading-relaxed"></p>
+                        </div>
                     </div>
 
-                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 font-bold">
-                            <span id="diskusiPengirim" class="text-blue-950"></span>
-                            <span id="diskusiTanggal" class="text-[10px] text-slate-400"></span>
-                        </div>
-                        <p id="diskusiIsi" class="text-sm text-slate-800 whitespace-pre-line leading-relaxed"></p>
-                    </div>
-
-                    <div class="space-y-2">
-                        <p class="font-black text-blue-950">Komentar & Balasan</p>
-                        <div id="diskusiKomentarList" class="space-y-2"></div>
+                    <div class="space-y-2 flex-1 min-h-0 flex flex-col">
+                        <p class="font-black text-blue-950 shrink-0">Komentar & Balasan</p>
+                        <div id="diskusiKomentarList" class="space-y-2 flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1"></div>
                     </div>
                 </div>
 
-                <form id="formDiskusiKomentar" class="p-3.5 border-t border-slate-200 bg-white flex gap-2">
+                <form id="formDiskusiKomentar" class="p-3.5 border-t border-slate-200 bg-white flex gap-2 shrink-0">
                     <input id="inputDiskusiKomentar" type="text" required placeholder="Tulis balasan atau komentar..."
                         class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-blue-500 focus:outline-none">
                     <button type="submit" id="btnKirimDiskusiKomentar" class="px-4 py-2.5 rounded-xl bg-stabilo text-blue-950 font-black text-xs shrink-0">
@@ -183,7 +197,7 @@
         }
     }
 
-    async function loadKomentar(ctx) {
+    async function loadKomentar(ctx, autoScrollBottom = true) {
         const listEl = document.getElementById('diskusiKomentarList');
         listEl.innerHTML = '<p class="text-slate-400 italic">Memuat komentar...</p>';
 
@@ -216,6 +230,10 @@
                 <p class="text-slate-700 whitespace-pre-line">${esc(k.isi || '')}</p>
             </div>
         `).join('');
+
+        if (autoScrollBottom) {
+            scrollKomentarKeBawah();
+        }
     }
 
     async function handleSubmitKomentar(e) {
@@ -259,7 +277,7 @@
 
             input.value = '';
             notify('Balasan terkirim.');
-            await loadKomentar(currentCtx);
+            await loadKomentar(currentCtx, true);
         } catch (err) {
             notify(err.message || 'Gagal mengirim balasan.', true);
         } finally {
@@ -298,7 +316,7 @@
         if (typeof window.portalHistoryOpenOverlay === 'function') {
             window.portalHistoryOpenOverlay('diskusi');
         }
-        loadKomentar(currentCtx);
+        loadKomentar(currentCtx, true);
     }
 
     function isCardClickable(el) {
@@ -464,8 +482,8 @@
         }
 
         return `
-            <div class="space-y-1.5 pt-2 border-t border-slate-100">
-                <p class="text-[10px] font-black uppercase text-slate-500">Komentar (${list.length})</p>
+            <div class="space-y-1.5 pt-2 border-t border-slate-100 max-h-48 overflow-y-auto overscroll-contain pr-1">
+                <p class="text-[10px] font-black uppercase text-slate-500 sticky top-0 bg-white py-0.5 z-10">Komentar (${list.length})</p>
                 ${list.map((k, idx) => `
                     <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                         <div class="min-w-0 flex-1">
