@@ -29,6 +29,13 @@ const PortalHistory = {
     }
 };
 
+const AdminPanelTracker = {
+    observer: null,
+    activePanels: [],
+    debounceTimer: null,
+    suppressUntil: 0
+};
+
 function cloneNavState(extra = {}) {
     return {
         section: PortalHistory.current.section || 'beranda',
@@ -87,6 +94,128 @@ function syncPortalHistory(mode = 'push', overlayAction = null) {
     } catch (_) {}
 }
 
+function isElementTrulyVisible(el) {
+    if (!el || el.classList.contains('hidden')) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 40 && rect.height > 40;
+}
+
+function getAdminPanelKey(el, idx) {
+    if (el.id) return `admin-el:${el.id}`;
+    if (el.dataset?.adminPanel) return `admin-ds:${el.dataset.adminPanel}`;
+    return `admin-idx:${idx}`;
+}
+
+function getVisibleAdminPanels() {
+    const pageAkun = document.getElementById('page-akun');
+    const selectors = [
+        '#page-akun [id*="panel" i]:not(#panel-admin-utama):not(#panel-admin-osis)',
+        '#page-akun [id*="form" i]',
+        '#page-akun [id*="modal" i]',
+        '#page-akun [id*="drawer" i]',
+        '#page-akun [data-admin-panel]',
+        '[data-admin-modal="true"]'
+    ];
+    const seen = new Set();
+    const list = [];
+
+    selectors.forEach((sel) => {
+        document.querySelectorAll(sel).forEach((el) => {
+            if (seen.has(el)) return;
+            if (el.id === 'box-login-akun' || el.id === 'box-user-aktif') return;
+            if (pageAkun && pageAkun.contains(el)) {
+                const isMenuCard = el.matches('[class*="border-2"]') && el.querySelectorAll('button').length >= 3 && !el.querySelector('input, textarea, select');
+                if (isMenuCard) return;
+            }
+            if (!isElementTrulyVisible(el)) return;
+            seen.add(el);
+            list.push(el);
+        });
+    });
+
+    return list;
+}
+
+function hideAdminPanelElement(el) {
+    if (!el) return;
+    const closeBtn = el.querySelector(
+        '[data-close], [data-admin-close], [id*="close" i], [id*="batal" i], [id*="tutup" i], [aria-label*="close" i], [aria-label*="tutup" i]'
+    );
+    if (closeBtn && isElementTrulyVisible(closeBtn) && typeof closeBtn.click === 'function') {
+        closeBtn.click();
+        if (!isElementTrulyVisible(el)) return;
+    }
+    el.classList.add('hidden');
+    el.classList.remove('active', 'open', 'show');
+}
+
+function closeTopAdminPanel() {
+    const panels = getVisibleAdminPanels();
+    if (!panels.length) return false;
+
+    const topEl = panels[panels.length - 1];
+    AdminPanelTracker.suppressUntil = Date.now() + 350;
+    hideAdminPanelElement(topEl);
+
+    AdminPanelTracker.activePanels = getVisibleAdminPanels().map((el, i) => getAdminPanelKey(el, i));
+    const remainingAdminOverlays = (PortalHistory.current.overlays || []).filter(x => !String(x).startsWith('admin-'));
+    if (AdminPanelTracker.activePanels.length) {
+        remainingAdminOverlays.push(AdminPanelTracker.activePanels[AdminPanelTracker.activePanels.length - 1]);
+    }
+    PortalHistory.current.overlays = remainingAdminOverlays;
+    return true;
+}
+
+function syncAdminPanelsFromDom() {
+    if (PortalHistory.fromPopState || !PortalHistory.initialized) return;
+    if (Date.now() < AdminPanelTracker.suppressUntil) return;
+
+    const currentSection = PortalHistory.current.section;
+    const visiblePanels = getVisibleAdminPanels();
+    const visibleKeys = visiblePanels.map((el, i) => getAdminPanelKey(el, i));
+    const prevKeys = AdminPanelTracker.activePanels;
+
+    const added = visibleKeys.filter(k => !prevKeys.includes(k));
+    const removed = prevKeys.filter(k => !visibleKeys.includes(k));
+
+    AdminPanelTracker.activePanels = visibleKeys;
+
+    if (currentSection !== 'akun' && !visibleKeys.length) return;
+
+    if (added.length) {
+        const newestKey = added[added.length - 1];
+        syncPortalHistory('push', { type: 'open', id: newestKey });
+    } else if (removed.length) {
+        const baseOverlays = (PortalHistory.current.overlays || []).filter(x => !String(x).startsWith('admin-'));
+        PortalHistory.current.overlays = [...baseOverlays, ...visibleKeys];
+        syncPortalHistory('replace');
+    }
+}
+
+function initAdminPanelTracker() {
+    if (AdminPanelTracker.observer) return;
+    AdminPanelTracker.activePanels = getVisibleAdminPanels().map((el, i) => getAdminPanelKey(el, i));
+
+    const scheduleSync = () => {
+        clearTimeout(AdminPanelTracker.debounceTimer);
+        AdminPanelTracker.debounceTimer = setTimeout(syncAdminPanelsFromDom, 80);
+    };
+
+    AdminPanelTracker.observer = new MutationObserver(scheduleSync);
+    AdminPanelTracker.observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'style']
+    });
+
+    document.addEventListener('click', () => {
+        scheduleSync();
+    }, true);
+}
+
 function isOverlayVisible(el) {
     if (!el || el.id === 'diskusiDetailModal' || el.id === 'galeriUploadModal' || el.id === 'imgLightboxModal') {
         return false;
@@ -131,6 +260,20 @@ function applyPortalNavState(entry) {
         const prevOverlays = [...(PortalHistory.current.overlays || [])];
         const nextOverlays = [...(target.overlays || [])];
 
+        const hadAdminPanelOpen = getVisibleAdminPanels().length > 0 || prevOverlays.some(x => String(x).startsWith('admin-'));
+        const nextHasAdminPanel = nextOverlays.some(x => String(x).startsWith('admin-'));
+
+        if (hadAdminPanelOpen && !nextHasAdminPanel && PortalHistory.current.section === 'akun') {
+            const closedAdmin = closeTopAdminPanel();
+            if (closedAdmin) {
+                PortalHistory.current.section = 'akun';
+                showSection('akun', { skipHistory: true });
+                switchSubTabPengurus(PortalHistory.current.pengurusSubTab, { skipHistory: true });
+                switchSubTabInfo(PortalHistory.current.infoSubTab, { skipHistory: true });
+                return;
+            }
+        }
+
         PortalHistory.current = {
             section: target.section || 'beranda',
             pengurusSubTab: target.pengurusSubTab || 'bidang',
@@ -151,6 +294,8 @@ function applyPortalNavState(entry) {
             } else if (id === 'upload' && typeof window.closeGaleriUploadModal === 'function') {
                 window.closeGaleriUploadModal(true);
                 closedAny = true;
+            } else if (String(id).startsWith('admin-')) {
+                if (closeTopAdminPanel()) closedAny = true;
             }
         }
 
@@ -1076,6 +1221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     switchSubTabInfo(initInfoTab, { skipHistory: true });
     showSection(initSection, { skipHistory: true });
     syncPortalHistory('replace');
+    initAdminPanelTracker();
 
     syncAllFromSupabase();
 });
