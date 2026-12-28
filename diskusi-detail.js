@@ -150,9 +150,9 @@
                 </form>
             </div>
         `;
-        modalEl.addEventListener('click', closeModal);
+        modalEl.addEventListener('click', () => closeModal(false));
         document.body.appendChild(modalEl);
-        document.getElementById('diskusiCloseBtn').addEventListener('click', closeModal);
+        document.getElementById('diskusiCloseBtn').addEventListener('click', () => closeModal(false));
         document.getElementById('formDiskusiKomentar').addEventListener('submit', handleSubmitKomentar);
 
         const fotoImg = document.getElementById('diskusiFoto');
@@ -167,9 +167,12 @@
         return modalEl;
     }
 
-    function closeModal() {
+    function closeModal(fromPopState = false) {
         if (modalEl) modalEl.classList.add('hidden');
         currentCtx = null;
+        if (typeof window.portalHistoryCloseOverlay === 'function') {
+            window.portalHistoryCloseOverlay('diskusi', fromPopState);
+        }
     }
 
     async function loadKomentar(ctx) {
@@ -284,6 +287,9 @@
         renderAlbumGallery(photos);
 
         modal.classList.remove('hidden');
+        if (typeof window.portalHistoryOpenOverlay === 'function') {
+            window.portalHistoryOpenOverlay('diskusi');
+        }
         loadKomentar(currentCtx);
     }
 
@@ -354,6 +360,7 @@
     }
 
     window.openDiskusiDetail = openDetail;
+    window.closeDiskusiDetail = closeModal;
 
     document.addEventListener('DOMContentLoaded', () => {
         bindCards();
