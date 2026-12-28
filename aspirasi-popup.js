@@ -31,8 +31,8 @@
         overlay.id = 'aspirasiPopupModal';
         overlay.className = 'fixed inset-0 z-50 hidden bg-slate-950/45 flex items-center justify-center p-3 sm:p-4';
         overlay.innerHTML = `
-            <div class="bg-white w-full max-w-lg rounded-3xl border-2 border-stabiloBorder shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
-                <div class="px-5 pt-5 pb-3 border-b border-slate-100 relative text-center">
+            <div class="bg-white w-full max-w-lg rounded-3xl border-2 border-stabiloBorder shadow-2xl overflow-visible" onclick="event.stopPropagation()">
+                <div class="px-5 pt-5 pb-3 border-b border-slate-100 relative text-center rounded-t-3xl">
                     <h3 class="text-base font-black text-blue-950">Kirim Surat Kaleng / Kritik</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Sampaikan aspirasi Anda secara membangun untuk OSIS</p>
                     <button type="button" id="aspirasiPopupClose" aria-label="Tutup"
@@ -42,14 +42,17 @@
                 </div>
 
                 <form id="formAspirasiPopup" class="p-5 space-y-4">
-                    <div>
+                    <div class="relative">
                         <label class="block text-xs font-extrabold text-blue-950 mb-1.5">Kategori Aspirasi</label>
                         <input type="hidden" id="aspirasiKategoriVal" value="Kritik & Saran">
                         <button type="button" id="btnPilihKategoriAspirasi"
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-left text-sm font-semibold text-slate-800 flex items-center justify-between hover:border-blue-500 focus:outline-none">
                             <span id="aspirasiKategoriLabel">Kritik & Saran</span>
-                            <i class="fa-solid fa-chevron-down text-xs text-slate-500"></i>
+                            <i id="ikonDropdownKategori" class="fa-solid fa-chevron-down text-xs text-slate-500 transition-transform"></i>
                         </button>
+
+                        <div id="kategoriDropdownMenu"
+                            class="hidden absolute left-0 right-0 top-full mt-1.5 z-[70] bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden"></div>
                     </div>
 
                     <div>
@@ -72,63 +75,63 @@
                     </button>
                 </form>
             </div>
-
-            <div id="kategoriSheetBackdrop" class="fixed inset-0 z-[60] hidden bg-slate-950/50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="event.stopPropagation()">
-                <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
-                    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                        <span class="text-xs font-black text-blue-950">Pilih Kategori Aspirasi</span>
-                        <button type="button" id="btnTutupKategoriSheet" class="w-7 h-7 rounded-full text-slate-400 hover:bg-slate-100 flex items-center justify-center">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
-                    <div id="kategoriSheetList" class="divide-y divide-slate-100"></div>
-                </div>
-            </div>
         `;
 
         overlay.addEventListener('click', closeAspirasiPopup);
         document.body.appendChild(overlay);
 
         const closeBtn = document.getElementById('aspirasiPopupClose');
-        const sheet = document.getElementById('kategoriSheetBackdrop');
-        const sheetList = document.getElementById('kategoriSheetList');
-        const openSheetBtn = document.getElementById('btnPilihKategoriAspirasi');
-        const closeSheetBtn = document.getElementById('btnTutupKategoriSheet');
+        const menu = document.getElementById('kategoriDropdownMenu');
+        const openBtn = document.getElementById('btnPilihKategoriAspirasi');
+        const icon = document.getElementById('ikonDropdownKategori');
         const valInput = document.getElementById('aspirasiKategoriVal');
         const labelEl = document.getElementById('aspirasiKategoriLabel');
 
+        function tutupDropdown() {
+            menu.classList.add('hidden');
+            icon.classList.remove('rotate-180');
+        }
+
         function renderKategoriOptions() {
             const current = valInput.value;
-            sheetList.innerHTML = KATEGORI_ASPIRASI.map(kat => {
+            menu.innerHTML = KATEGORI_ASPIRASI.map(kat => {
                 const active = kat === current;
                 return `
                     <button type="button" data-kat="${esc(kat)}"
-                        class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+                        class="w-full px-4 py-3 flex items-center justify-between text-left border-b last:border-b-0 border-slate-100 ${active ? 'bg-emerald-50/70' : 'hover:bg-slate-50'} transition">
                         <span class="text-sm ${active ? 'font-bold text-blue-950' : 'font-medium text-slate-700'}">${esc(kat)}</span>
-                        <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${active ? 'border-emerald-700' : 'border-slate-500'}">
-                            ${active ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-700"></span>' : ''}
-                        </span>
+                        ${active ? '<i class="fa-solid fa-check text-xs text-emerald-700"></i>' : ''}
                     </button>
                 `;
             }).join('');
 
-            sheetList.querySelectorAll('[data-kat]').forEach(btn => {
+            menu.querySelectorAll('[data-kat]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const chosen = btn.dataset.kat;
                     valInput.value = chosen;
                     labelEl.textContent = chosen;
-                    sheet.classList.add('hidden');
+                    tutupDropdown();
                 });
             });
         }
 
         closeBtn.addEventListener('click', closeAspirasiPopup);
-        openSheetBtn.addEventListener('click', () => {
-            renderKategoriOptions();
-            sheet.classList.remove('hidden');
+
+        openBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isHidden = menu.classList.contains('hidden');
+            if (isHidden) {
+                renderKategoriOptions();
+                menu.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                tutupDropdown();
+            }
         });
-        closeSheetBtn.addEventListener('click', () => sheet.classList.add('hidden'));
-        sheet.addEventListener('click', () => sheet.classList.add('hidden'));
+
+        overlay.querySelector('.bg-white').addEventListener('click', () => {
+            tutupDropdown();
+        });
 
         document.getElementById('formAspirasiPopup').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -189,8 +192,10 @@
 
     function closeAspirasiPopup() {
         const modal = document.getElementById('aspirasiPopupModal');
-        const sheet = document.getElementById('kategoriSheetBackdrop');
-        if (sheet) sheet.classList.add('hidden');
+        const menu = document.getElementById('kategoriDropdownMenu');
+        const icon = document.getElementById('ikonDropdownKategori');
+        if (menu) menu.classList.add('hidden');
+        if (icon) icon.classList.remove('rotate-180');
         if (modal) modal.classList.add('hidden');
     }
 
