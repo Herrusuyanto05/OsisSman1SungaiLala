@@ -137,15 +137,16 @@
                     throw new Error('Koneksi Supabase belum tersedia.');
                 }
 
-                await window.sbRequest('galeri_osis', '', {
+                const inserted = await window.sbRequest('galeri_osis', '', {
                     method: 'POST',
                     headers: { Prefer: 'return=representation' },
                     body: JSON.stringify([{ judul, foto: fotoData, tanggal }])
                 });
 
+                const createdRow = Array.isArray(inserted) ? inserted[0] : inserted;
                 clearGaleriCache();
-                if (typeof window.syncAllFromSupabase === 'function') {
-                    await window.syncAllFromSupabase();
+                if (createdRow && typeof PortalState !== 'undefined' && PortalState.cache) {
+                    PortalState.cache.galeri = [createdRow, ...(PortalState.cache.galeri || [])];
                 }
 
                 document.getElementById('galeriJudulInput').value = '';
@@ -153,6 +154,14 @@
                 previewWrap.classList.add('hidden');
                 closeUploadModal();
                 notify('Foto galeri berhasil diupload.');
+
+                if (createdRow && typeof window.openDiskusiDetail === 'function') {
+                    window.openDiskusiDetail('galeri', createdRow);
+                }
+
+                if (typeof window.syncAllFromSupabase === 'function') {
+                    window.syncAllFromSupabase().catch(() => {});
+                }
             } catch (err) {
                 notify('Gagal upload galeri: ' + (err.message || err), true);
             } finally {
@@ -262,8 +271,10 @@
         root.querySelectorAll('button, a, label').forEach(el => {
             if (el.dataset.galeriBound) return;
             const txt = (el.textContent || '').trim().toLowerCase();
+            const inPageInfo = !!el.closest('#page-info');
+            const inGaleriBox = !!el.closest('[id*="galeri"], [class*="galeri"]');
 
-            if (txt.includes('upload') && (txt.includes('galeri') || txt.includes('foto') || txt.includes('drive'))) {
+            if ((inPageInfo && txt === 'upload') || (txt.includes('upload') && (inGaleriBox || txt.includes('galeri') || txt.includes('foto') || txt.includes('drive')))) {
                 el.dataset.galeriBound = '1';
                 el.addEventListener('click', (ev) => {
                     ev.preventDefault();
@@ -273,7 +284,7 @@
                 return;
             }
 
-            const inKelolaGaleri = !!(el.closest('[id*="galeri"], [class*="galeri"]') || (el.textContent || '').includes('Hapus'));
+            const inKelolaGaleri = !!(inGaleriBox || (el.textContent || '').includes('Hapus'));
             if (inKelolaGaleri && txt === 'hapus') {
                 el.dataset.galeriBound = '1';
                 el.addEventListener('click', (ev) => {
