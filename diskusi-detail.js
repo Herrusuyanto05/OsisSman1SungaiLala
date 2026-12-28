@@ -148,11 +148,9 @@
                             <div id="diskusiAlbumThumbs" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
                         </div>
 
-                        <div id="diskusiIsiBox" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1 max-h-36 overflow-y-auto overscroll-contain">
-                            <div class="flex items-center justify-end gap-2 text-[10px] text-slate-400">
-                                <span id="diskusiPengirim" class="hidden"></span>
-                                <span id="diskusiTanggal"></span>
-                            </div>
+                        <div id="diskusiIsiBox" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 max-h-36 overflow-y-auto overscroll-contain">
+                            <span id="diskusiPengirim" class="hidden"></span>
+                            <span id="diskusiTanggal" class="hidden"></span>
                             <p id="diskusiIsi" class="text-sm text-slate-800 whitespace-pre-line leading-relaxed"></p>
                         </div>
                     </div>
@@ -313,9 +311,11 @@
             pengirimEl.classList.add('hidden');
         }
 
-        const tanggalTampil = String(item?.tanggal || item?.created_at || '').slice(0, 10);
         const tanggalEl = document.getElementById('diskusiTanggal');
-        if (tanggalEl) tanggalEl.textContent = tanggalTampil;
+        if (tanggalEl) {
+            tanggalEl.textContent = '';
+            tanggalEl.classList.add('hidden');
+        }
 
         const isiEl = document.getElementById('diskusiIsi');
         const isiBoxEl = document.getElementById('diskusiIsiBox');
@@ -325,13 +325,11 @@
             tipe === 'galeri' &&
             (!isiNorm || isiNorm === 'dokumentasi kegiatan osis.' || isiNorm === judulNorm);
 
-        const hasBodyText = tipe === 'aspirasi' ? Boolean(parsed.isiBersih) : (Boolean(parsed.isiBersih) && !isDefaultGaleriDesc);
+        const hasBodyText = tipe === 'aspirasi'
+            ? Boolean(parsed.isiBersih)
+            : (Boolean(parsed.isiBersih) && !isDefaultGaleriDesc);
 
-        if (!hasBodyText && !tanggalTampil) {
-            isiEl.textContent = '';
-            isiEl.classList.add('hidden');
-            if (isiBoxEl) isiBoxEl.classList.add('hidden');
-        } else if (!hasBodyText && tipe !== 'aspirasi') {
+        if (!hasBodyText) {
             isiEl.textContent = '';
             isiEl.classList.add('hidden');
             if (isiBoxEl) isiBoxEl.classList.add('hidden');
@@ -559,7 +557,7 @@
             const parsed = tipe === 'aspirasi' ? splitPengirimDariIsi(rawIsi) : { isiBersih: rawIsi.trim(), pengirim: '' };
             const pengirim = item?.pengirim
                 || parsed.pengirim
-                || (tipe === 'aspirasi' ? (item?.anonim ? 'Anonim' : (item?.nama || 'Siswa')) : 'OSIS SMAN 1 Sungai Lala');
+                || (tipe === 'aspirasi' ? (item?.anonim ? 'Anonim' : (item?.nama || 'Anggota')) : 'ADMIN');
 
             const photos = tipe === 'galeri' ? parseFotoList(item) : (item?.foto_url ? [driveThumbUrl(item.foto_url, 'w800')] : []);
             const cover = photos[0] ? driveThumbUrl(photos[0], 'w800') : '';
