@@ -856,6 +856,8 @@ function renderPengumuman(items = []) {
     box.innerHTML = items.map((item) => {
         const thumb = driveThumbUrl(item.foto_url, 'w1000');
         const full  = driveThumbUrl(item.foto_url, 'w1600');
+        const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
+        const metaAdmin = tgl ? `ADMIN • ${tgl}` : 'ADMIN';
         return `
             <article class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden">
                 ${thumb ? `
@@ -865,7 +867,7 @@ function renderPengumuman(items = []) {
                 <div class="p-3.5 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <h3 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Pengumuman')}</h3>
-                        <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(item.tanggal || '')}</span>
+                        <span class="text-[10px] font-semibold text-slate-500 shrink-0">${escapeHtml(metaAdmin)}</span>
                     </div>
                     <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.isi || '')}</p>
                 </div>
@@ -891,7 +893,7 @@ function renderGaleriItems(items = []) {
         const thumb = driveThumbUrl(source, 'w1000');
         const full  = driveThumbUrl(source, 'w1600');
         const judul = escapeHtml(item.judul || 'Kegiatan OSIS');
-        const tgl   = escapeHtml(item.tanggal || '');
+        const tgl   = escapeHtml(String(item.tanggal || item.created_at || '').slice(0, 10));
         const badge = photos.length > 1
             ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/75 text-white text-[10px] font-bold">${photos.length} foto</span>`
             : '';
@@ -919,7 +921,13 @@ function renderAspirasi(items = []) {
     }
 
     box.innerHTML = items.map((a) => {
-        const pengirim = a.anonim ? 'Anonim' : escapeHtml(a.nama || 'Siswa');
+        const rawIsi = String(a.isi || '');
+        const match = rawIsi.match(/^(.*?)\s*[—-]+\s*\(([^()]+)\)\s*$/s);
+        const isiBersih = match ? match[1].trim() : rawIsi.trim();
+        const namaDariIsi = match ? match[2].split('/')[0].trim() : '';
+        const namaAkun = String(a.nama || namaDariIsi || 'Anggota').trim();
+        const pengirim = a.anonim ? 'Anonim' : escapeHtml(namaAkun);
+
         return `
             <div class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
@@ -927,7 +935,7 @@ function renderAspirasi(items = []) {
                     <span class="text-[9px] text-slate-400">${escapeHtml((a.created_at || '').slice(0, 10))}</span>
                 </div>
                 <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(a.judul || 'Aspirasi')}</h4>
-                <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(a.isi || '')}</p>
+                <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(isiBersih)}</p>
                 ${a.balasan_admin ? `
                     <div class="mt-2 p-2.5 rounded-xl bg-stabiloBg border border-stabiloBorder text-[11px] text-blue-950">
                         <span class="font-extrabold">Balasan OSIS:</span> ${escapeHtml(a.balasan_admin)}
