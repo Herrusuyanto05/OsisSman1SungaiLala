@@ -45,9 +45,7 @@
                 PortalState.cache.galeri = [];
             }
             Object.keys(localStorage).forEach(k => {
-                if (k.toLowerCase().includes('galeri') || k.toLowerCase().includes('osis')) {
-                    if (k.toLowerCase().includes('galeri')) localStorage.removeItem(k);
-                }
+                if (k.toLowerCase().includes('galeri')) localStorage.removeItem(k);
             });
         } catch {}
     }
@@ -200,7 +198,7 @@
         document.body.appendChild(modal);
 
         document.getElementById('btnBatalHapusGaleri').addEventListener('click', closeDeleteModal);
-        document.getElementById('btnKonfirmHapusGaleri').addEventListener('click', async () => {
+        document.getElementById('btnKonfirmHapusGaleri').addEventListener('click', () => {
             if (!pendingDelete) return;
             const { btn, judul } = pendingDelete;
             closeDeleteModal();
@@ -211,9 +209,6 @@
                 btn.dataset.skipCustomConfirm = '1';
                 btn.click();
                 clearGaleriCache();
-                if (typeof window.syncAllFromSupabase === 'function') {
-                    setTimeout(() => window.syncAllFromSupabase().catch(() => {}), 400);
-                }
                 notify(`Foto "${judul || 'galeri'}" dihapus.`);
             } finally {
                 window.confirm = origConfirm;
@@ -266,48 +261,40 @@
         });
     }
 
-    function bindTriggers() {
-        const root = document.body;
-        root.querySelectorAll('button, a, label').forEach(el => {
-            if (el.dataset.galeriBound) return;
-            const txt = (el.textContent || '').trim().toLowerCase();
-            const inPageInfo = !!el.closest('#page-info');
-            const inGaleriBox = !!el.closest('[id*="galeri"], [class*="galeri"]');
+    document.addEventListener('click', (ev) => {
+        const target = ev.target && ev.target.closest ? ev.target.closest('button, a, label') : null;
+        if (!target) return;
+        if (target.closest('#galeriUploadModal, #galeriDeleteModal, #diskusiDetailModal')) return;
 
-            if ((inPageInfo && txt === 'upload') || (txt.includes('upload') && (inGaleriBox || txt.includes('galeri') || txt.includes('foto') || txt.includes('drive')))) {
-                el.dataset.galeriBound = '1';
-                el.addEventListener('click', (ev) => {
-                    ev.preventDefault();
-                    ev.stopImmediatePropagation();
-                    openUploadModal();
-                }, true);
+        const txt = (target.textContent || '').trim().toLowerCase();
+        const inPageInfo = !!target.closest('#page-info');
+        const inGaleriBox = !!target.closest('[id*="galeri"], [class*="galeri"]');
+
+        if (txt === 'upload' && (inPageInfo || inGaleriBox)) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            openUploadModal();
+            return;
+        }
+
+        if (txt === 'hapus' && inGaleriBox) {
+            if (target.dataset.skipCustomConfirm === '1') {
+                target.dataset.skipCustomConfirm = '';
                 return;
             }
-
-            const inKelolaGaleri = !!(inGaleriBox || (el.textContent || '').includes('Hapus'));
-            if (inKelolaGaleri && txt === 'hapus') {
-                el.dataset.galeriBound = '1';
-                el.addEventListener('click', (ev) => {
-                    if (el.dataset.skipCustomConfirm === '1') {
-                        el.dataset.skipCustomConfirm = '';
-                        return;
-                    }
-                    ev.preventDefault();
-                    ev.stopImmediatePropagation();
-                    const row = el.closest('div, li, tr');
-                    const judul = row?.querySelector('span, p, strong, h4')?.textContent?.replace(/hapus/i, '').trim() || '';
-                    openDeleteModal(el, judul);
-                }, true);
-            }
-        });
-        fixBrokenGalleryImages();
-    }
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            const row = target.closest('div, li, tr');
+            const judul = row?.querySelector('span, p, strong, h4')?.textContent?.replace(/hapus/i, '').trim() || '';
+            openDeleteModal(target, judul);
+        }
+    }, true);
 
     window.openGaleriUploadModal = openUploadModal;
 
     document.addEventListener('DOMContentLoaded', () => {
-        bindTriggers();
-        const obs = new MutationObserver(bindTriggers);
+        fixBrokenGalleryImages();
+        const obs = new MutationObserver(fixBrokenGalleryImages);
         obs.observe(document.body, { childList: true, subtree: true });
     });
 })();
