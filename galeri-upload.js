@@ -97,14 +97,15 @@
                     throw new Error('Koneksi Supabase belum tersedia.');
                 }
 
-                await window.sbRequest('galeri_osis', '', {
+                const inserted = await window.sbRequest('galeri_osis', '', {
                     method: 'POST',
                     headers: { Prefer: 'return=representation' },
                     body: JSON.stringify([{ judul, foto: fotoData, tanggal }])
                 });
 
-                if (typeof window.syncAllFromSupabase === 'function') {
-                    await window.syncAllFromSupabase();
+                const createdRow = Array.isArray(inserted) ? inserted[0] : inserted;
+                if (createdRow && typeof PortalState !== 'undefined' && PortalState.cache) {
+                    PortalState.cache.galeri = [createdRow, ...(PortalState.cache.galeri || [])];
                 }
 
                 document.getElementById('galeriJudulInput').value = '';
@@ -112,6 +113,10 @@
                 previewWrap.classList.add('hidden');
                 closeModal();
                 notify('Foto galeri berhasil diupload.');
+
+                if (typeof window.syncAllFromSupabase === 'function') {
+                    window.syncAllFromSupabase().catch(() => {});
+                }
             } catch (err) {
                 notify('Gagal upload galeri: ' + (err.message || err), true);
             } finally {
