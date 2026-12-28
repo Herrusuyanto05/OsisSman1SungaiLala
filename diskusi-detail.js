@@ -4,6 +4,7 @@
 (function () {
     const STYLE_ID = 'osis-diskusi-detail-style';
     const MODAL_ID = 'osisDiskusiDetailModal';
+    const LIGHTBOX_ID = 'osisGlobalLightboxModal';
     const DAUN_BG = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='%23a3e635' fill-opacity='0.28'%3E%3Cpath d='M8 12c6-6 14-5 17 2-6 6-14 5-17-2z'/%3E%3Cpath d='M46 10c-3 8-11 12-18 9 3-8 11-12 18-9z'/%3E%3Cpath d='M12 44c2-8 10-13 17-10-2 8-10 13-17 10z'/%3E%3Cpath d='M48 43c-7 3-15-1-18-8 7-3 15 1 18 8z'/%3E%3Ccircle cx='28' cy='28' r='2.2'/%3E%3C/g%3E%3C/svg%3E\")";
 
     let currentState = { tipe: 'pengumuman', id: '', item: null, photos: [], activePhotoIdx: 0, loading: false };
@@ -27,15 +28,61 @@
             #${MODAL_ID} .dd-konten-box{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:14px;padding:12px;flex:0 0 auto}
             #${MODAL_ID} .dd-komentar-item{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:12px;padding:8px 11px;flex:0 0 auto}
             #${MODAL_ID} .dd-komentar-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9.5px;line-height:1.2;font-weight:700;color:#1e3a8a;margin-bottom:3px}
-            #${MODAL_ID} .dd-komentar-tgl{color:#64748b;font-weight:600;shrink:0;white-space:nowrap}
+            #${MODAL_ID} .dd-komentar-tgl{color:#64748b;font-weight:600;flex-shrink:0;white-space:nowrap}
             #${MODAL_ID} .dd-komentar-isi{font-size:12px;line-height:1.35;color:#1e293b;white-space:pre-line}
             #${MODAL_ID} .dd-footer{display:flex;gap:8px;align-items:center;border-top:2px solid #84cc16;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
             #${MODAL_ID} .dd-footer.hidden{display:none}
             #${MODAL_ID} .dd-input{flex:1 1 auto;min-width:0;border:1.5px solid #84cc16;border-radius:14px;padding:10px 13px;font-size:13px;background:#fff}
             #${MODAL_ID} .dd-btn-kirim{background:#a3e635;color:#172554;border:1.5px solid #84cc16;font-weight:900;font-size:12px;padding:10px 16px;border-radius:14px;cursor:pointer}
+            #${LIGHTBOX_ID}{position:fixed;inset:0;width:100vw;height:100dvh;z-index:10050;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.92);padding:16px}
+            #${LIGHTBOX_ID}.active{display:flex}
+            #${LIGHTBOX_ID} .lb-img{max-width:100%;max-height:90dvh;object-fit:contain;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+            #${LIGHTBOX_ID} .lb-close{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;width:40px;height:40px;border-radius:9999px;background:#fff;color:#0f172a;border:2px solid #84cc16;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;cursor:pointer;z-index:10051}
         `;
         document.head.appendChild(style);
     }
+
+    function ensureLightbox() {
+        injectStyles();
+        let lb = document.getElementById(LIGHTBOX_ID);
+        if (lb) return lb;
+        lb = document.createElement('div');
+        lb.id = LIGHTBOX_ID;
+        lb.innerHTML = `
+            <button type="button" class="lb-close" aria-label="Tutup foto">&times;</button>
+            <img class="lb-img" src="" alt="Preview foto">
+        `;
+        lb.addEventListener('click', (e) => {
+            if (e.target === lb || e.target.closest('.lb-close')) {
+                lb.classList.remove('active');
+            }
+        });
+        document.body.appendChild(lb);
+        return lb;
+    }
+
+    function openGlobalLightbox(src) {
+        if (!src) return;
+        const lb = ensureLightbox();
+        const img = lb.querySelector('.lb-img');
+        if (img) img.src = src;
+        lb.classList.add('active');
+    }
+
+    if (typeof window.bukaLightbox !== 'function') {
+        window.bukaLightbox = openGlobalLightbox;
+    }
+
+    document.addEventListener('click', (e) => {
+        const img = e.target.closest('img');
+        if (!img) return;
+        if (img.classList.contains('dd-thumb') || img.hasAttribute('data-thumb-idx')) return;
+        if (img.closest(`#${LIGHTBOX_ID}`) || img.classList.contains('no-lightbox')) return;
+        if (img.getAttribute('onclick')) return;
+        const src = img.dataset.full || img.currentSrc || img.src;
+        if (!src) return;
+        window.bukaLightbox(src);
+    });
 
     function esc(str) {
         return typeof window.escapeHtml === 'function'
