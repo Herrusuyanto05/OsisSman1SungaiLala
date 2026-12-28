@@ -1,3 +1,6 @@
+// =======================================================
+// DETAIL DISKUSI / KOMENTAR PENGUMUMAN & GALERI
+// =======================================================
 (function () {
     const STYLE_ID = 'osis-diskusi-detail-style';
     const MODAL_ID = 'osisDiskusiDetailModal';
