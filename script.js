@@ -2,6 +2,7 @@ const PORTAL_CONFIG = {
     supabaseUrl: 'https://njsrrfafjqghzahydikl.supabase.co',
     supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qc3JyZmFmanFnaHphaHlkaWtsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNTIwNTgsImV4cCI6MjExMzkyODA1OH0.0UYceamG9yJxqUMDiCDmKTYG_iilArZtewcQ5hvhbyY',
     appsScriptUploadUrl: 'https://script.google.com/macros/s/AKfycbzBUxPQ59gZt54F3nXt8wIgYc-4LuOAVo4UEdijMxHkgaw0kHx3bKBOGDprUDQC00h9/exec',
+    profilFolderId: '1laWgBbgGEjcJh1rk_xhs_N_4MFtwV4Kf',
     cacheKey: 'osis_sman1_sungailala_cache_v1'
 };
 
@@ -462,6 +463,19 @@ function driveThumbUrl(driveIdOrUrl, size = 'w1000') {
     return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=${size}`;
 }
 
+function sanitizeFileSegment(val) {
+    return String(val || '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+}
+
+function buildProfilFileName(user) {
+    const namaClean = sanitizeFileSegment(user?.nama) || 'AKUN';
+    const idClean = sanitizeFileSegment(user?.nisn || user?.id) || 'NOID';
+    return `${namaClean}_${idClean}.jpg`;
+}
+
 function parseGaleriPhotos(item) {
     if (!item) return [];
     const rawField = item.foto ?? item.file_id ?? item.foto_url ?? '';
@@ -718,6 +732,35 @@ function setSlotFoto(imgId, placeholderOrIconId, srcOrDriveId, isLogo = false) {
     img.dataset.fullSrc = full;
     img.classList.remove('hidden');
     if (altEl) altEl.classList.add('hidden');
+}
+
+function setProfilUserPhoto(user) {
+    const img = document.getElementById('img-profil-user');
+    const icon = document.getElementById('icon-profil-user');
+    if (!img) return;
+
+    const rawFoto = user?.foto_profil || user?.foto || user?.foto_url || '';
+    const thumb = driveThumbUrl(rawFoto, 'w600');
+    const full = driveThumbUrl(rawFoto, 'w1600');
+
+    if (!thumb) {
+        img.classList.add('hidden');
+        img.removeAttribute('src');
+        if (icon) icon.classList.remove('hidden');
+        return;
+    }
+
+    const sep = thumb.includes('?') ? '&' : '?';
+    const cacheBust = user?.foto_updated_at ? `${sep}v=${encodeURIComponent(user.foto_updated_at)}` : '';
+    img.onerror = () => {
+        img.classList.add('hidden');
+        img.removeAttribute('src');
+        if (icon) icon.classList.remove('hidden');
+    };
+    img.src = `${thumb}${cacheBust}`;
+    img.dataset.fullSrc = full;
+    img.classList.remove('hidden');
+    if (icon) icon.classList.add('hidden');
 }
 
 function renderKontakOsis(data = {}) {
@@ -1048,20 +1091,25 @@ function compressImageToBase64(file, maxWidth = 1280, quality = 0.78) {
     });
 }
 
-async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri') {
+async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri', extraPayload = {}) {
     const endpoint = String(PORTAL_CONFIG.appsScriptUploadUrl || '').trim();
     if (!endpoint || endpoint.includes('LINK_APPS_SCRIPT_LAMAMU') || endpoint.includes('YOUR-DEPLOYMENT-ID')) {
         throw new Error('appsScriptUploadUrl belum diisi di PORTAL_CONFIG (script.js).');
     }
 
     const compressed = await compressImageToBase64(file);
+    const targetFileName = extraPayload.fileName || compressed.fileName;
     const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
             action: 'upload_foto',
             folder: folderType,
-            fileName: compressed.fileName,
+            folderId: extraPayload.folderId || '',
+            overwrite: true,
+            fileName: targetFileName,
+            nama: extraPayload.nama || '',
+            nisn: extraPayload.nisn || '',
             mimeType: compressed.mimeType,
             base64: compressed.base64
         })
@@ -1076,6 +1124,62 @@ async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri') {
         file_id: fileId,
         foto_url: fotoUrl
     };
+}
+
+async function gantiFotoProfil() {
+    const user = PortalState.user;
+    if (!user) {
+        alert('Silakan login terlebih dahulu.');
+        return;
+    }
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+
+        const fileName = buildProfilFileName(user);
+        try {
+            window.tampilNotif?.('Mengunggah foto profil...', 'ok');
+            const uploaded = await uploadFotoKeDriveViaAppsScript(file, 'profil', {
+                fileName,
+                folderId: PORTAL_CONFIG.profilFolderId,
+                nama: user.nama || '',
+                nisn: user.nisn || ''
+            });
+
+            const fotoUrl = uploaded.foto_url || driveThumbUrl(uploaded.file_id, 'w1000');
+            const updatedUser = {
+                ...user,
+                foto_profil: fotoUrl,
+                foto_updated_at: Date.now()
+            };
+
+            localStorage.setItem('user_login', JSON.stringify(updatedUser));
+            PortalState.user = updatedUser;
+            setProfilUserPhoto(updatedUser);
+
+            // Coba simpan ke Supabase bila kolom foto_profil tersedia (aman bila belum ada)
+            if (user.nisn) {
+                await sbRequest(
+                    'akun_osis',
+                    `?nisn=eq.${encodeURIComponent(user.nisn)}`,
+                    {
+                        method: 'PATCH',
+                        headers: { Prefer: 'return=minimal' },
+                        body: JSON.stringify({ foto_profil: fotoUrl })
+                    }
+                ).catch(() => null);
+            }
+
+            window.tampilNotif?.('Foto profil berhasil diperbarui.', 'ok');
+        } catch (err) {
+            alert(`Gagal ganti foto profil: ${err.message}`);
+        }
+    };
+    input.click();
 }
 
 function bukaUploadGaleri() {
@@ -1175,18 +1279,39 @@ async function handleLogin(event) {
     if (errBox) errBox.classList.add('hidden');
 
     try {
-        const rows = await sbRequest(
+        let rows = await sbRequest(
             'akun_osis',
-            `?nisn=eq.${encodeURIComponent(nisn)}&password=eq.${encodeURIComponent(password)}&select=nisn,nama,kelas,role`
-        );
+            `?nisn=eq.${encodeURIComponent(nisn)}&password=eq.${encodeURIComponent(password)}&select=nisn,nama,kelas,role,foto_profil`
+        ).catch(() => null);
+
+        if (!Array.isArray(rows)) {
+            rows = await sbRequest(
+                'akun_osis',
+                `?nisn=eq.${encodeURIComponent(nisn)}&password=eq.${encodeURIComponent(password)}&select=nisn,nama,kelas,role`
+            );
+        }
+
         if (!Array.isArray(rows) || rows.length === 0) {
             throw new Error('NISN / ID Akun atau password tidak sesuai.');
         }
+
+        const prevRaw = localStorage.getItem('user_login');
+        let prevFoto = '';
+        if (prevRaw) {
+            try {
+                const prevUser = JSON.parse(prevRaw);
+                if (prevUser?.nisn === rows[0].nisn) {
+                    prevFoto = prevUser.foto_profil || prevUser.foto || '';
+                }
+            } catch (_) {}
+        }
+
         const user = {
             nisn: rows[0].nisn,
             nama: rows[0].nama,
             kelas: rows[0].kelas || '',
-            role: String(rows[0].role || 'SISWA').toUpperCase()
+            role: String(rows[0].role || 'SISWA').toUpperCase(),
+            foto_profil: rows[0].foto_profil || prevFoto || ''
         };
         localStorage.setItem('user_login', JSON.stringify(user));
         PortalState.user = user;
@@ -1214,6 +1339,7 @@ function cekSesiUI() {
     const panelUtama = document.getElementById('panel-admin-utama');
     const panelOsis = document.getElementById('panel-admin-osis');
     const btnUploadGaleri = document.getElementById('btn-upload-galeri');
+    const btnLogoutBawah = document.getElementById('btn-logout-bawah');
 
     if (!raw) {
         PortalState.user = null;
@@ -1223,6 +1349,8 @@ function cekSesiUI() {
         panelUtama?.classList.add('hidden');
         panelOsis?.classList.add('hidden');
         btnUploadGaleri?.classList.add('hidden');
+        btnLogoutBawah?.classList.add('hidden');
+        setProfilUserPhoto(null);
         return;
     }
 
@@ -1235,6 +1363,7 @@ function cekSesiUI() {
         headerAkun?.classList.add('hidden');
         boxLogin?.classList.add('hidden');
         boxUser?.classList.remove('hidden');
+        btnLogoutBawah?.classList.remove('hidden');
 
         const namaEl = document.getElementById('profil-nama-user');
         const metaEl = document.getElementById('profil-meta-user');
@@ -1242,6 +1371,7 @@ function cekSesiUI() {
         if (namaEl) namaEl.textContent = user.nama || '-';
         if (metaEl) metaEl.textContent = user.kelas || '-';
         if (badgeEl) badgeEl.textContent = role;
+        setProfilUserPhoto(user);
 
         const isUtama = role === 'ADMIN_UTAMA';
         const isAdmin = isUtama || role === 'ADMIN';
@@ -1252,6 +1382,8 @@ function cekSesiUI() {
     } catch (_) {
         localStorage.removeItem('user_login');
         headerAkun?.classList.remove('hidden');
+        btnLogoutBawah?.classList.add('hidden');
+        setProfilUserPhoto(null);
     }
 }
 
