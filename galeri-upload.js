@@ -7,12 +7,33 @@
         alert((isErr ? 'Gagal: ' : '') + msg);
     }
 
-    function fileToDataUrl(file) {
+    function compressImageFile(file, maxWidth = 1080, quality = 0.78) {
         return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ''));
-            reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
-            reader.readAsDataURL(file);
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    URL.revokeObjectURL(url);
+                    resolve(dataUrl);
+                } catch (err) {
+                    URL.revokeObjectURL(url);
+                    reject(err);
+                }
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error('Gagal memproses file foto.'));
+            };
+            img.src = url;
         });
     }
 
@@ -22,13 +43,13 @@
 
         modal = document.createElement('div');
         modal.id = 'galeriUploadModal';
-        modal.className = 'fixed inset-0 z-50 hidden bg-slate-950/50 flex items-center justify-center p-3 sm:p-4';
+        modal.className = 'fixed inset-0 z-[80] hidden bg-slate-950/60 flex items-center justify-center p-3 sm:p-4';
         modal.innerHTML = `
             <div class="bg-white w-full max-w-md rounded-3xl border-2 border-stabiloBorder shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
                 <div class="px-5 py-4 bg-stabiloBg border-b border-stabiloBorder flex items-center justify-between">
                     <div>
                         <h3 class="text-sm font-black text-blue-950">Upload Foto Galeri OSIS</h3>
-                        <p class="text-[11px] text-slate-600">Pilih foto lalu isi judul kegiatan</p>
+                        <p class="text-[11px] text-slate-600">Foto otomatis dikompres agar ringan & tampil</p>
                     </div>
                     <button type="button" id="galeriUploadClose" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
                         <i class="fa-solid fa-xmark"></i>
@@ -62,21 +83,25 @@
 
         modal.addEventListener('click', closeModal);
         document.body.appendChild(modal);
-
         document.getElementById('galeriUploadClose').addEventListener('click', closeModal);
 
         const fileInput = document.getElementById('galeriFileInput');
         const previewWrap = document.getElementById('galeriPreviewWrap');
         const previewImg = document.getElementById('galeriPreviewImg');
 
-        fileInput.addEventListener('change', () => {
+        fileInput.addEventListener('change', async () => {
             const f = fileInput.files && fileInput.files[0];
             if (!f) {
                 previewWrap.classList.add('hidden');
                 return;
             }
-            previewImg.src = URL.createObjectURL(f);
-            previewWrap.classList.remove('hidden');
+            try {
+                const compressed = await compressImageFile(f, 900, 0.75);
+                previewImg.src = compressed;
+                previewWrap.classList.remove('hidden');
+            } catch {
+                previewWrap.classList.add('hidden');
+            }
         });
 
         document.getElementById('formGaleriUpload').addEventListener('submit', async (e) => {
@@ -87,10 +112,10 @@
 
             const btn = document.getElementById('btnSubmitGaleriUpload');
             btn.disabled = true;
-            btn.textContent = 'Mengupload...';
+            btn.textContent = 'Mengompres & upload...';
 
             try {
-                const fotoData = await fileToDataUrl(file);
+                const fotoData = await compressImageFile(file, 1080, 0.78);
                 const tanggal = new Date().toISOString().slice(0, 10);
 
                 if (typeof window.sbRequest !== 'function') {
@@ -134,6 +159,18 @@
         if (modal) modal.classList.add('hidden');
     }
 
+    function fixBrokenGalleryImages() {
+        const pageInfo = document.getElementById('page-info') || document.body;
+        pageInfo.querySelectorAll('img').forEach(img => {
+            if (img.dataset.errBound) return;
+            img.dataset.errBound = '1';
+            img.addEventListener('error', () => {
+                img.classList.add('opacity-60');
+                img.alt = 'Foto gagal dimuat';
+            });
+        });
+    }
+
     function bindTrigger() {
         const pageInfo = document.getElementById('page-info') || document.body;
         pageInfo.querySelectorAll('button, a, label').forEach(el => {
@@ -148,6 +185,7 @@
                 }, true);
             }
         });
+        fixBrokenGalleryImages();
     }
 
     window.openGaleriUploadModal = openModal;
