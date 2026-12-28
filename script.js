@@ -919,7 +919,7 @@ function renderAspirasi(items = []) {
     }
 
     box.innerHTML = items.map((a) => {
-        const pengirim = a.anonim ? 'Anonim' : `${escapeHtml(a.nama || 'Siswa')} (${escapeHtml(a.kelas || '-')})`;
+        const pengirim = a.anonim ? 'Anonim' : escapeHtml(a.nama || 'Siswa');
         return `
             <div class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
@@ -1015,8 +1015,7 @@ function bukaUploadGaleri() {
             const payload = [{
                 judul,
                 tanggal,
-                file_id: uploaded.file_id,
-                foto_url: uploaded.foto_url
+                foto: uploaded.foto_url || driveThumbUrl(uploaded.file_id, 'w1000')
             }];
             await sbRequest('galeri_osis', '', {
                 method: 'POST',
