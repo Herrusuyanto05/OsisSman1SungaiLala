@@ -1,86 +1,129 @@
-body,
+/* Custom styling tambahan untuk Portal OSIS SMAN 1 Sungai Lala */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.page-section {
+    animation: fadeIn 0.22s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Lightbox Zoom Foto */
+#imgLightboxModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+#imgLightboxModal.active {
+    display: flex;
+}
+
+/* Ruang aman bawah agar konten tidak tertutup bottom-nav */
 main {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 60%, #bae6fd 100%) !important;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .bottom-nav {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-#page-beranda > div:first-child {
-    background: #ffffff !important;
-    background-color: #ffffff !important;
-    border: 2.5px solid #84cc16 !important;
-    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.14) !important;
-}
-
-/* Nama pengurus inti agar tidak terpotong di kartu 2 kolom */
-[id^="nama-"] {
-    font-size: clamp(10.5px, 2.8vw, 13px) !important;
-    line-height: 1.25 !important;
-    word-break: break-word;
-}
-
-/* Misi OSIS: rapat maksimal, nomor jelas & sejajar */
-html body #page-beranda #text-misi,
-html body #text-misi {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 3px !important;
-    line-height: 1.15 !important;
-}
-
-html body #text-misi > *,
-html body #text-misi .misi-item {
-    display: flex !important;
-    align-items: flex-start !important;
-    gap: 6px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    line-height: 1.15 !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-}
-
-.list-bernomor-item {
+/* Toast Notifikasi (pengganti alert bawaan) */
+#osisToastContainer {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10000;
     display: flex;
-    align-items: flex-start;
-    gap: 5px;
-    margin-bottom: 2px;
-    line-height: 1.2;
-    font-size: 11.5px;
+    flex-direction: column;
+    gap: 8px;
+    width: min(92vw, 420px);
+    pointer-events: none;
+}
+
+.osis-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 2px solid #84cc16;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+    font-size: 12px;
     font-weight: 700;
+    line-height: 1.35;
 }
 
-html body #text-misi .misi-no,
-.list-bernomor-no {
-    flex: 0 0 22px !important;
-    text-align: right;
-    font-weight: 800;
-    color: #4d7c0f;
+.osis-toast.error {
+    background: #450a0a;
+    border-color: #f87171;
+    color: #fef2f2;
 }
 
-html body #text-misi .misi-teks,
-.list-bernomor-teks {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-align: left;
-    font-weight: 700;
-}
-
-/* Foto bidang tampil utuh (tidak kepotong) */
+/* Foto Bidang OSIS full-width proporsional */
 .foto-bidang-full {
     width: 100%;
-    max-height: 460px;
-    object-fit: contain;
-    background-color: #f8fafc;
+    aspect-ratio: 16 / 10;
+    height: auto;
+    max-height: 260px;
+    object-fit: cover;
+    object-position: center 20%;
     border-radius: 12px;
     border: 1px solid #bfdbfe;
     cursor: zoom-in;
+    display: block;
 }
 
-/* Kartu kontak OSIS ala referensi */
+/* List bernomor rapi (Misi & Bidang OSIS) */
+.list-bernomor-item,
+.misi-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 5px;
+}
+
+.list-bernomor-item:last-child,
+.misi-item:last-child {
+    margin-bottom: 0;
+}
+
+.list-bernomor-no,
+.misi-no {
+    flex: 0 0 22px;
+    font-weight: 800;
+    color: #4d7c0f;
+    text-align: right;
+}
+
+.list-bernomor-teks,
+.misi-teks {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: justify;
+    text-justify: inter-word;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    hyphens: none;
+}
+
+/* Kartu Kontak & Bantuan OSIS */
 .kontak-card-item {
     display: flex;
     align-items: center;
@@ -88,9 +131,9 @@ html body #text-misi .misi-teks,
     gap: 10px;
     padding: 10px 12px;
     border-radius: 14px;
-    border: 1px solid #dbeafe;
     background: #ffffff;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    border: 1px solid #dbeafe;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .kontak-btn-group {
@@ -101,85 +144,35 @@ html body #text-misi .misi-teks,
 }
 
 .kontak-icon-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 15px;
-    border: 1px solid transparent;
-    transition: transform 0.12s ease, opacity 0.12s ease;
+    font-size: 16px;
+    text-decoration: none;
+    transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
 .kontak-icon-btn:active {
-    transform: scale(0.95);
+    transform: scale(0.94);
 }
 
 .kontak-icon-btn.wa {
-    background: #ecfdf5;
+    background: #dcfce7;
     color: #16a34a;
-    border-color: #bbf7d0;
+    border: 1px solid #86efac;
 }
 
 .kontak-icon-btn.ig {
-    background: #fdf2f8;
+    background: #fce7f3;
     color: #db2777;
-    border-color: #fbcfe8;
+    border: 1px solid #f9a8d4;
 }
 
 .kontak-icon-btn.tt {
     background: #f1f5f9;
     color: #0f172a;
-    border-color: #cbd5e1;
-}
-
-#imgLightboxModal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    background-color: rgba(0, 0, 0, 0.92);
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-}
-
-#imgLightboxModal.active {
-    display: flex;
-}
-
-#osisToastContainer {
-    position: fixed;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 99998;
-    width: min(92vw, 420px);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    pointer-events: none;
-}
-
-.osis-toast {
-    pointer-events: auto;
-    background: #ffffff;
-    color: #0f172a;
-    border-left: 5px solid #65a30d;
-    border-radius: 12px;
-    padding: 12px 14px;
-    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.osis-toast.error {
-    border-left-color: #dc2626;
-    background: #fef2f2;
-    color: #991b1b;
+    border: 1px solid #cbd5e1;
 }
