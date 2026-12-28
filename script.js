@@ -1237,7 +1237,7 @@ function cekSesiUI() {
         const metaEl = document.getElementById('profil-meta-user');
         const badgeEl = document.getElementById('badge-role-user');
         if (namaEl) namaEl.textContent = user.nama || '-';
-        if (metaEl) metaEl.textContent = `${user.nisn || ''} • ${user.kelas || ''}`;
+        if (metaEl) metaEl.textContent = user.kelas || '-';
         if (badgeEl) badgeEl.textContent = role;
 
         const isUtama = role === 'ADMIN_UTAMA';
