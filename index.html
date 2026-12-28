@@ -302,10 +302,10 @@
 
             <!-- Profil & Menu Setelah Login -->
             <div id="box-user-aktif" class="hidden space-y-4">
-                <!-- Kartu Profil 2 Kotak (Foto | Identitas Sampai Ujung) -->
-                <div class="bg-white rounded-2xl p-3.5 border-2 border-stabiloBorder shadow-sm flex items-center gap-3.5">
+                <!-- 2 Kotak Terpisah Sejajar (Tanpa Pembungkus Lebar) -->
+                <div class="flex items-stretch gap-3.5">
                     <!-- Kotak Foto -->
-                    <div class="flex flex-col items-center gap-1.5 shrink-0">
+                    <div class="bg-white rounded-2xl p-3 border-2 border-stabiloBorder shadow-sm flex flex-col items-center justify-center gap-1.5 shrink-0">
                         <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-blue-50 border-2 border-stabiloBorder overflow-hidden flex items-center justify-center text-blue-300 text-3xl">
                             <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
                             <i id="icon-profil-user" class="fa-solid fa-user"></i>
@@ -314,11 +314,11 @@
                             Ganti Foto
                         </button>
                     </div>
-                    <!-- Kotak Identitas (Tanpa Kotak Dalam, Batas Kartu Luar) -->
-                    <div class="flex-1 min-w-0 space-y-1">
+                    <!-- Kotak Identitas -->
+                    <div class="flex-1 min-w-0 bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm flex flex-col justify-center space-y-1">
                         <h3 id="profil-nama-user" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">-</h3>
                         <p id="profil-meta-user" class="text-xs text-slate-500 font-semibold break-words">-</p>
-                        <span id="badge-role-user" class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
+                        <span id="badge-role-user" class="inline-block w-fit bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
                     </div>
                 </div>
 
