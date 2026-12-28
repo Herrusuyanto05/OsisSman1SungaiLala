@@ -976,10 +976,12 @@ function renderPengumuman(items = []) {
         const full  = driveThumbUrl(item.foto_url, 'w1600');
         const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
         const metaAdmin = tgl ? `ADMIN • ${tgl}` : 'ADMIN';
+        const idSafe = escapeHtml(item.id ?? '');
         return `
-            <article class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden">
+            <article onclick="if(typeof bukaDetailBerita==='function')bukaDetailBerita('${idSafe}', PortalState.cache.pengumuman.find(x=>String(x.id)==='${idSafe}'))"
+                     class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden cursor-pointer hover:border-stabiloBorder transition">
                 ${thumb ? `
-                    <img src="${thumb}" data-full="${full}" onclick="bukaLightbox(this.dataset.full || this.src)"
+                    <img src="${thumb}" data-full="${full}" onclick="event.stopPropagation(); bukaLightbox(this.dataset.full || this.src)"
                          class="w-full max-h-64 object-cover cursor-zoom-in" loading="lazy">
                 ` : ''}
                 <div class="p-3.5 space-y-1.5">
@@ -1012,13 +1014,15 @@ function renderGaleriItems(items = []) {
         const full  = driveThumbUrl(source, 'w1600');
         const judul = escapeHtml(item.judul || 'Kegiatan OSIS');
         const tgl   = escapeHtml(String(item.tanggal || item.created_at || '').slice(0, 10));
+        const idSafe = escapeHtml(item.id ?? '');
         const badge = photos.length > 1
             ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/75 text-white text-[10px] font-bold">${photos.length} foto</span>`
             : '';
         return `
-            <div class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col">
+            <div onclick="if(typeof bukaDetailGaleri==='function')bukaDetailGaleri('${idSafe}', PortalState.cache.galeri.find(x=>String(x.id)==='${idSafe}'))"
+                 class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col cursor-pointer hover:border-stabiloBorder transition">
                 <div class="relative aspect-square bg-slate-100 overflow-hidden">
-                    <img src="${thumb}" data-full="${full}" alt="${judul}" onclick="bukaLightbox(this.dataset.full || this.src)"
+                    <img src="${thumb}" data-full="${full}" alt="${judul}" onclick="event.stopPropagation(); bukaLightbox(this.dataset.full || this.src)"
                          class="w-full h-full object-cover object-top cursor-zoom-in" loading="lazy">
                     ${badge}
                 </div>
