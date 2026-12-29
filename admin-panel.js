@@ -1,6 +1,14 @@
 (function () {
     const ADMIN_ROLES = ['ADMIN', 'ADMIN_UTAMA'];
     let adminModalEl = null;
+    let adminKomentarModalEl = null;
+    let komentarModalState = {
+        table: 'komentar_osis',
+        tipe: 'pengumuman',
+        itemId: '',
+        judul: 'Komentar',
+        onChanged: null
+    };
 
     function isAdmin() {
         return !!(PortalState.user && ADMIN_ROLES.includes(String(PortalState.user.role || '').toUpperCase()));
@@ -44,12 +52,55 @@
     }
 
     function closeAdminModal(fromPopState = false) {
+        closeAdminKomentarModal(false);
         if (adminModalEl) adminModalEl.classList.add('hidden');
         const lbActive = document.getElementById('imgLightboxModal')?.classList.contains('active');
         if (!lbActive) document.body.style.overflow = '';
         if (typeof window.portalHistoryCloseOverlay === 'function') {
             window.portalHistoryCloseOverlay('admin-action', fromPopState);
         }
+    }
+
+    function ensureAdminKomentarModal() {
+        if (adminKomentarModalEl) return adminKomentarModalEl;
+        adminKomentarModalEl = document.createElement('div');
+        adminKomentarModalEl.id = 'adminKomentarModal';
+        adminKomentarModalEl.dataset.adminModal = 'true';
+        adminKomentarModalEl.className = 'fixed inset-0 z-[60] hidden bg-lime-50 flex flex-col overflow-hidden';
+        adminKomentarModalEl.innerHTML = `
+            <div class="bg-lime-50 w-full h-full flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+                <div class="px-4 py-3 bg-stabiloBg border-b-2 border-stabiloBorder flex items-center justify-between gap-2 shrink-0">
+                    <div class="min-w-0">
+                        <span class="inline-block bg-white text-lime-800 border border-stabiloBorder text-[10px] font-black px-2 py-0.5 rounded-full uppercase">KOMENTAR ADMIN</span>
+                        <h3 id="adminKomentarModalTitle" class="text-sm font-black text-blue-950 truncate mt-0.5">Komentar</h3>
+                    </div>
+                    <button type="button" id="adminKomentarModalCloseBtn" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="adminKomentarModalBody" class="p-3 sm:p-4 flex-1 overflow-y-auto space-y-2 text-xs"></div>
+            </div>
+        `;
+        document.body.appendChild(adminKomentarModalEl);
+        document.getElementById('adminKomentarModalCloseBtn').addEventListener('click', () => closeAdminKomentarModal(false));
+        return adminKomentarModalEl;
+    }
+
+    function closeAdminKomentarModal(fromPopState = false) {
+        if (adminKomentarModalEl) adminKomentarModalEl.classList.add('hidden');
+        if (typeof window.portalHistoryCloseOverlay === 'function') {
+            window.portalHistoryCloseOverlay('admin-komentar', fromPopState);
+        }
+    }
+
+    function scrollElementToBottom(el) {
+        if (!el) return;
+        requestAnimationFrame(() => {
+            el.scrollTop = el.scrollHeight;
+            requestAnimationFrame(() => {
+                el.scrollTop = el.scrollHeight;
+            });
+        });
     }
 
     function notify(msg, isErr = false) {
@@ -192,32 +243,87 @@
         });
     }
 
-    function renderKomentarBlock(komentarList) {
-        const itemsHtml = komentarList.map((k) => {
-            const nama = k.nama_pengirim || k.nama || k.penulis || k.user_nama || 'Pengguna';
-            const role = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${k.role_pengirim}` : '';
-            const tgl = String(k.created_at || k.tanggal || '').slice(0, 10);
-            const isi = k.isi || k.komentar || k.teks || '';
-            return `
-                <div class="rounded-xl border border-lime-500 bg-white px-3 py-2 flex items-start justify-between gap-2">
-                    <div class="min-w-0 space-y-0.5">
-                        <p class="text-[10px] font-black text-blue-950 truncate">${escapeHtml(nama + role)}</p>
-                        <p class="text-[11px] text-slate-800 whitespace-pre-line break-words">${escapeHtml(isi)}</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        ${tgl ? `<span class="text-[9px] font-semibold text-slate-500">${escapeHtml(tgl)}</span>` : ''}
-                        <button type="button" data-mod-del-komen="${escapeHtml(k.id ?? '')}" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
+    function renderKomentarToggleButton(tipe, itemId, jumlah) {
         return `
-            <div class="pt-2 border-t border-lime-200 space-y-1.5">
-                <p class="text-[11px] font-black text-slate-900">Komentar (${komentarList.length})</p>
-                ${itemsHtml || '<p class="text-[10px] text-slate-400 italic">Belum ada komentar.</p>'}
+            <div class="pt-2 border-t border-lime-200">
+                <button type="button"
+                    data-mod-open-komen="${escapeHtml(tipe)}"
+                    data-mod-komen-id="${escapeHtml(itemId ?? '')}"
+                    class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-500 text-[11px] font-black text-blue-950 transition">
+                    <span><i class="fa-regular fa-comments mr-1.5"></i>Lihat komentar (${jumlah})</span>
+                    <span class="text-[10px] text-lime-800">Buka <i class="fa-solid fa-up-right-from-square ml-1"></i></span>
+                </button>
             </div>
         `;
+    }
+
+    async function renderAdminKomentarModalContent(scrollToBottom = true) {
+        const bodyEl = document.getElementById('adminKomentarModalBody');
+        if (!bodyEl) return;
+
+        const { table, tipe, itemId, judul } = komentarModalState;
+        document.getElementById('adminKomentarModalTitle').textContent = judul || 'Komentar';
+        bodyEl.innerHTML = `<div class="rounded-xl border border-lime-400 bg-white p-3 text-center text-slate-500">Memuat komentar...</div>`;
+
+        const { rows } = await fetchKomentarPostingan();
+        const list = filterKomentarUntukItem(rows, tipe, itemId);
+
+        const itemsHtml = list.length
+            ? list.map((k) => {
+                const nama = k.nama_pengirim || k.nama || k.penulis || k.user_nama || 'Pengguna';
+                const role = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${k.role_pengirim}` : '';
+                const tgl = String(k.created_at || k.tanggal || '').slice(0, 10);
+                const isi = k.isi || k.komentar || k.teks || '';
+                return `
+                    <div class="rounded-xl border border-lime-500 bg-white px-3 py-2.5 flex items-start justify-between gap-2">
+                        <div class="min-w-0 space-y-0.5">
+                            <p class="text-[10px] font-black text-blue-950 truncate">${escapeHtml(nama + role)}</p>
+                            <p class="text-[11px] text-slate-800 whitespace-pre-line break-words">${escapeHtml(isi)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${tgl ? `<span class="text-[9px] font-semibold text-slate-500">${escapeHtml(tgl)}</span>` : ''}
+                            <button type="button" data-modal-del-komen="${escapeHtml(k.id ?? '')}" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
+                        </div>
+                    </div>
+                `;
+            }).join('')
+            : `<div class="rounded-xl border border-lime-400 bg-white p-4 text-center text-slate-400 italic">Belum ada komentar.</div>`;
+
+        bodyEl.innerHTML = `
+            <p class="text-[10px] font-black text-slate-600 px-1">Semua Komentar (${list.length}) — scroll ke atas untuk komentar awal</p>
+            <div class="space-y-2">${itemsHtml}</div>
+        `;
+
+        bodyEl.querySelectorAll('[data-modal-del-komen]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const komenId = btn.dataset.modalDelKomen;
+                if (!komenId || !confirm('Hapus komentar ini?')) return;
+                try {
+                    await sbRequest(table, `?id=eq.${encodeURIComponent(komenId)}`, { method: 'DELETE' });
+                    notify('Komentar dihapus.');
+                    await renderAdminKomentarModalContent(false);
+                    if (typeof komentarModalState.onChanged === 'function') {
+                        await komentarModalState.onChanged();
+                    }
+                } catch (err) {
+                    notify(err.message, true);
+                }
+            });
+        });
+
+        if (scrollToBottom) {
+            scrollElementToBottom(bodyEl);
+        }
+    }
+
+    async function openAdminKomentarModal({ table = 'komentar_osis', tipe, itemId, judul, onChanged }) {
+        ensureAdminKomentarModal();
+        komentarModalState = { table, tipe, itemId, judul, onChanged };
+        adminKomentarModalEl.classList.remove('hidden');
+        if (typeof window.portalHistoryOpenOverlay === 'function') {
+            window.portalHistoryOpenOverlay('admin-komentar');
+        }
+        await renderAdminKomentarModalContent(true);
     }
 
     // 1. ATUR PROFIL & KONTAK OSIS
@@ -1064,6 +1170,9 @@
         let activeTab = defaultTab;
 
         async function renderTab() {
+            const bodyEl = document.getElementById('adminModalBody');
+            const prevScroll = bodyEl ? bodyEl.scrollTop : 0;
+
             const peng = PortalState.cache.pengumuman || [];
             const gal = PortalState.cache.galeri || [];
             const asp = await sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => PortalState.cache.aspirasi || []);
@@ -1096,7 +1205,7 @@
                                     </div>
                                 </div>
                                 <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.isi || '')}</p>
-                                <div onclick="event.stopPropagation()">${renderKomentarBlock(komentarItem)}</div>
+                                <div onclick="event.stopPropagation()">${renderKomentarToggleButton('pengumuman', item.id, komentarItem.length)}</div>
                             </div>
                         </article>
                     `;
@@ -1131,7 +1240,7 @@
                                         <button type="button" data-mod-del-gal="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
                                     </div>
                                 </div>
-                                <div onclick="event.stopPropagation()">${renderKomentarBlock(komentarItem)}</div>
+                                <div onclick="event.stopPropagation()">${renderKomentarToggleButton('galeri', item.id, komentarItem.length)}</div>
                             </div>
                         </article>
                     `;
@@ -1178,6 +1287,11 @@
                 </div>
             `);
 
+            const nextBody = document.getElementById('adminModalBody');
+            if (nextBody && prevScroll > 0) {
+                nextBody.scrollTop = prevScroll;
+            }
+
             document.querySelectorAll('#adminModalBody [data-mod-open-detail]').forEach(card => {
                 card.addEventListener('click', () => {
                     const tipe = card.dataset.modOpenDetail;
@@ -1199,17 +1313,21 @@
 
             document.querySelectorAll('[data-mod-tab]').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.modTab; renderTab(); }));
 
-            document.querySelectorAll('[data-mod-del-komen]').forEach(b => b.addEventListener('click', async () => {
-                const komenId = b.dataset.modDelKomen;
-                if (!komenId || !confirm('Hapus komentar ini?')) return;
-                try {
-                    await sbRequest(komentarTable, `?id=eq.${encodeURIComponent(komenId)}`, { method: 'DELETE' });
-                    notify('Komentar dihapus.');
-                    renderTab();
-                } catch (err) {
-                    notify(err.message, true);
-                }
-            }));
+            document.querySelectorAll('[data-mod-open-komen]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const tipe = btn.dataset.modOpenKomen;
+                    const itemId = btn.dataset.modKomenId;
+                    const sourceList = tipe === 'galeri' ? gal : peng;
+                    const itemObj = sourceList.find(x => String(x.id) === String(itemId));
+                    await openAdminKomentarModal({
+                        table: komentarTable,
+                        tipe,
+                        itemId,
+                        judul: itemObj?.judul || (tipe === 'galeri' ? 'Komentar Galeri' : 'Komentar Pengumuman'),
+                        onChanged: renderTab
+                    });
+                });
+            });
 
             document.querySelectorAll('[data-mod-edit-peng]').forEach(b => b.addEventListener('click', () => {
                 const it = peng.find(x => String(x.id) === String(b.dataset.modEditPeng));
