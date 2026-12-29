@@ -137,10 +137,7 @@
         adminKomentarModalEl.innerHTML = `
             <div class="bg-lime-50 w-full h-full flex flex-col overflow-hidden" onclick="event.stopPropagation()">
                 <div class="px-4 py-3 bg-stabiloBg border-b-2 border-stabiloBorder flex items-center justify-between gap-2 shrink-0">
-                    <div class="min-w-0">
-                        <span class="inline-block bg-white text-lime-800 border border-stabiloBorder text-[10px] font-black px-2 py-0.5 rounded-full uppercase">KOMENTAR ADMIN</span>
-                        <h3 id="adminKomentarModalTitle" class="text-sm font-black text-blue-950 truncate mt-0.5">Komentar</h3>
-                    </div>
+                    <h3 id="adminKomentarModalTitle" class="text-sm font-black text-blue-950 truncate min-w-0">Komentar</h3>
                     <button type="button" id="adminKomentarModalCloseBtn" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
