@@ -399,8 +399,17 @@
         const activeThumb = typeof window.driveThumbUrl === 'function' ? window.driveThumbUrl(activeRaw, 'w1200') : activeRaw;
         const activeFull = typeof window.driveThumbUrl === 'function' ? window.driveThumbUrl(activeRaw, 'w1600') : activeRaw;
 
-        const isi = item.isi || item.deskripsi || item.caption || '';
-        const nama = item.anonim ? 'ANONIM' : (item.nama || 'ADMIN OSIS');
+        const rawIsi = String(item.isi || item.deskripsi || item.caption || '');
+        const matchAsp = currentState.tipe === 'aspirasi'
+            ? rawIsi.match(/^(.*?)\s*[—-]+\s*\(([^()]+)\)\s*$/s)
+            : null;
+        const isi = matchAsp ? matchAsp[1].trim() : rawIsi.trim();
+        const namaDariIsi = matchAsp ? matchAsp[2].split('/')[0].trim() : '';
+        const nama = item.anonim
+            ? 'ANONIM'
+            : (currentState.tipe === 'aspirasi'
+                ? (item.nama || namaDariIsi || 'Anggota')
+                : (item.nama || ''));
         const waktu = formatWaktuRelatif(item.created_at || item.tanggal);
 
         let html = '';
@@ -424,8 +433,10 @@
             html += `</div>`;
         }
 
+        if (nama || waktu) {
+            html += `<div class="dd-post-meta"><span class="dd-post-nama">${esc(nama)}</span><span class="dd-post-waktu">${esc(waktu)}</span></div>`;
+        }
         if (isi) html += `<div class="dd-konten-box">${esc(isi)}</div>`;
-        html += `<div class="dd-post-meta"><span class="dd-post-nama">${esc(nama)}</span><span class="dd-post-waktu">${esc(waktu)}</span></div>`;
         html += `
             <button type="button" id="dd-btn-lihat-komentar" class="dd-toggle-komen">
                 <span><i class="fa-regular fa-comments mr-1.5"></i>Lihat komentar (${komentarList.length})</span>
