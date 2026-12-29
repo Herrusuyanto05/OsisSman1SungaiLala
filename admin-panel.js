@@ -1255,6 +1255,7 @@
             `;
 
             let listHtml = '';
+            let listWrapperClass = 'space-y-2.5';
             if (activeTab === 'pengumuman') {
                 listHtml = peng.map(item => {
                     const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w1000') : (item.foto_url || '');
@@ -1286,6 +1287,7 @@
                     `;
                 }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada pengumuman.</p>';
             } else if (activeTab === 'galeri') {
+                listWrapperClass = 'grid grid-cols-2 gap-2.5';
                 listHtml = gal.map(item => {
                     const photos = typeof window.parseGaleriPhotos === 'function' ? window.parseGaleriPhotos(item) : [getGaleriFirstPhoto(item)].filter(Boolean);
                     const firstPhoto = photos[0] || '';
@@ -1294,7 +1296,7 @@
                     const namaPost = item.anonim ? 'ANONIM' : (item.nama || 'ADMIN OSIS');
                     const waktuPost = formatWaktuRelatif(item.created_at || item.tanggal);
                     const badge = photos.length > 1
-                        ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/75 text-white text-[10px] font-bold">${photos.length} foto</span>`
+                        ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-slate-950/75 text-white text-[9px] font-bold">${photos.length} foto</span>`
                         : '';
                     const komentarItem = filterKomentarUntukItem(komentarRows, 'galeri', item.id);
                     return `
@@ -1305,25 +1307,31 @@
                                     ${badge}
                                 </div>
                             ` : ''}
-                            <div class="p-3 space-y-2">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="min-w-0 space-y-0.5">
-                                        <h4 class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
-                                        <div class="flex items-center gap-2">
-                                            <span style="font-size:7px;line-height:1.2;color:#1d4ed8" class="font-bold truncate">${escapeHtml(namaPost)}</span>
-                                            ${waktuPost ? `<span style="font-size:7px;line-height:1.2" class="font-semibold text-slate-500 whitespace-nowrap">${escapeHtml(waktuPost)}</span>` : ''}
-                                        </div>
+                            <div class="p-2 space-y-1.5 flex-1 flex flex-col justify-between">
+                                <div class="space-y-1">
+                                    <h4 class="text-[11px] font-extrabold text-slate-900 leading-tight line-clamp-2">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span style="font-size:7px;line-height:1.2;color:#1d4ed8" class="font-bold truncate">${escapeHtml(namaPost)}</span>
+                                        ${waktuPost ? `<span style="font-size:7px;line-height:1.2" class="font-semibold text-slate-500 whitespace-nowrap">${escapeHtml(waktuPost)}</span>` : ''}
                                     </div>
-                                    <div class="flex gap-1.5 shrink-0" onclick="event.stopPropagation()">
-                                        <button type="button" data-mod-edit-gal="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
-                                        <button type="button" data-mod-del-gal="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
+                                    <div class="flex gap-1 pt-0.5" onclick="event.stopPropagation()">
+                                        <button type="button" data-mod-edit-gal="${escapeHtml(item.id ?? '')}" class="flex-1 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder text-[10px] font-black">Edit</button>
+                                        <button type="button" data-mod-del-gal="${escapeHtml(item.id ?? '')}" class="flex-1 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
                                     </div>
                                 </div>
-                                <div onclick="event.stopPropagation()">${renderKomentarToggleButton('galeri', item.id, komentarItem.length)}</div>
+                                <div onclick="event.stopPropagation()" class="pt-1.5 border-t border-lime-200">
+                                    <button type="button"
+                                        data-mod-open-komen="galeri"
+                                        data-mod-komen-id="${escapeHtml(item.id ?? '')}"
+                                        class="w-full flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg bg-lime-50 hover:bg-lime-100 border border-lime-500 text-[9.5px] font-black text-blue-950 transition">
+                                        <span class="truncate"><i class="fa-regular fa-comments mr-1"></i>Komentar (${komentarItem.length})</span>
+                                        <i class="fa-solid fa-up-right-from-square text-[8px] text-lime-800 shrink-0"></i>
+                                    </button>
+                                </div>
                             </div>
                         </article>
                     `;
-                }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada galeri.</p>';
+                }).join('') || '<p class="col-span-2 text-slate-500 italic text-center py-4">Belum ada galeri.</p>';
             } else {
                 listHtml = (asp || []).map(item => {
                     const rawIsi = String(item.isi || '');
@@ -1363,7 +1371,7 @@
                         ${tabBtn('galeri', `Galeri (${gal.length})`)}
                         ${tabBtn('aspirasi', `Aspirasi (${(asp || []).length})`)}
                     </div>
-                    <div class="space-y-2.5">${listHtml}</div>
+                    <div class="${listWrapperClass}">${listHtml}</div>
                 </div>
             `);
 
