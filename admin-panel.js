@@ -968,22 +968,42 @@
         });
     }
 
-    // 4. UPLOAD / HAPUS GALERI
+    // 4. UPLOAD GALERI KEGIATAN
     async function openGaleriAdminModal() {
         if (!isAdmin()) return notify('Khusus Admin.', true);
         const list = PortalState.cache.galeri || [];
-        openAdminModal('Kelola Galeri Kegiatan', `
-            <div class="space-y-3">
+        openAdminModal('Upload Galeri Kegiatan', `
+            <div class="max-w-3xl mx-auto space-y-3">
                 <button type="button" id="btnTriggerUploadGaleri" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">
                     <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Upload Foto Baru ke Drive & Galeri
                 </button>
-                <div class="space-y-1.5">
-                    ${list.map(g => `
-                        <div class="flex items-center justify-between p-2.5 rounded-xl border bg-white gap-2">
-                            <p class="font-bold truncate">${escapeHtml(g.judul || 'Kegiatan OSIS')}</p>
-                            <button type="button" data-del-galeri="${g.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
-                        </div>
-                    `).join('')}
+                <div class="grid grid-cols-2 gap-2.5">
+                    ${list.map(g => {
+                        const photos = typeof window.parseGaleriPhotos === 'function'
+                            ? window.parseGaleriPhotos(g)
+                            : [getGaleriFirstPhoto(g)].filter(Boolean);
+                        const firstPhoto = photos[0] || '';
+                        const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w1000') : firstPhoto;
+                        const full = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w1600') : firstPhoto;
+                        const badge = photos.length > 1
+                            ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/75 text-white text-[10px] font-bold">${photos.length} foto</span>`
+                            : '';
+                        const tgl = String(g.tanggal || g.created_at || '').slice(0, 10);
+                        return `
+                            <article data-galeri-open-detail="${escapeHtml(g.id ?? '')}" class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col cursor-pointer hover:border-stabiloBorder transition">
+                                ${thumb ? `
+                                    <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                                        <img src="${escapeHtml(thumb)}" data-full="${escapeHtml(full)}" alt="${escapeHtml(g.judul || 'Kegiatan OSIS')}" class="galeri-foto-klik w-full h-full object-cover object-top cursor-zoom-in" loading="lazy">
+                                        ${badge}
+                                    </div>
+                                ` : ''}
+                                <div class="p-3 space-y-0.5">
+                                    <h4 class="text-xs font-extrabold text-slate-900 leading-snug truncate">${escapeHtml(g.judul || 'Kegiatan OSIS')}</h4>
+                                    ${tgl ? `<p class="text-[10px] text-slate-500">${escapeHtml(tgl)}</p>` : ''}
+                                </div>
+                            </article>
+                        `;
+                    }).join('') || '<p class="col-span-2 text-slate-500 italic text-center py-4">Belum ada foto galeri.</p>'}
                 </div>
             </div>
         `);
@@ -991,17 +1011,19 @@
             closeAdminModal();
             bukaUploadGaleri();
         });
-        document.querySelectorAll('[data-del-galeri]').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                if (!confirm('Hapus foto galeri ini?')) return;
-                try {
-                    await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(btn.dataset.delGaleri)}`, { method: 'DELETE' });
-                    await syncAllFromSupabase();
-                    notify('Foto galeri dihapus.');
-                    openGaleriAdminModal();
-                } catch (err) {
-                    notify(err.message, true);
+        document.querySelectorAll('#adminModalBody [data-galeri-open-detail]').forEach(card => {
+            card.addEventListener('click', () => {
+                const id = card.dataset.galeriOpenDetail;
+                const item = list.find(x => String(x.id) === String(id));
+                if (typeof window.bukaDetailGaleri === 'function') {
+                    window.bukaDetailGaleri(id, item);
                 }
+            });
+        });
+        document.querySelectorAll('#adminModalBody .galeri-foto-klik').forEach(imgEl => {
+            imgEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                bukaLightboxDariAdmin(imgEl.dataset.full || imgEl.currentSrc || imgEl.src);
             });
         });
     }
@@ -1541,7 +1563,7 @@
             ['panel-admin-utama', 'Atur Profil & Kontak OSIS', openProfilKontakModal],
             ['panel-admin-utama', 'Kelola Akun & Role Admin', () => openAkunRoleModal({ onlyAdd: false })],
             ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
-            ['panel-admin-osis', 'Upload / Hapus Galeri Kegiatan', openGaleriAdminModal],
+            ['panel-admin-osis', 'Upload Galeri Kegiatan', openGaleriAdminModal],
             ['panel-admin-osis', 'Kelola Postingan', () => openAdminModerasiTerpadu('pengumuman')],
             ['panel-admin-osis', 'Tambah Anggota / Peserta Login', () => openAkunRoleModal({ onlyAdd: true })]
         ];
