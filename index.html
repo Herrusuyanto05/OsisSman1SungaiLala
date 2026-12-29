@@ -302,23 +302,21 @@
 
             <!-- Profil & Menu Setelah Login -->
             <div id="box-user-aktif" class="hidden space-y-4">
-                <!-- Kartu Profil 2 Kolom (1:1) -->
-                <div class="bg-white rounded-2xl p-4 border-2 border-stabiloBorder shadow-sm grid grid-cols-2 gap-3 items-center">
-                    <!-- Kolom 1: Foto Profil -->
-                    <div class="flex flex-col items-center gap-1.5">
-                        <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-blue-50 border-2 border-stabiloBorder overflow-hidden flex items-center justify-center text-blue-300 text-3xl shrink-0">
-                            <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
-                            <i id="icon-profil-user" class="fa-solid fa-user"></i>
-                        </div>
-                        <button type="button" onclick="gantiFotoProfil()" class="text-[10px] font-bold text-blue-600 hover:text-blue-800 underline">
-                            Ganti Foto
+                <!-- 2 Kotak Terpisah (1:1): Foto Profil & Identitas -->
+                <div class="grid grid-cols-2 gap-3 items-stretch">
+                    <!-- Kotak 1: Foto Full + Tombol Pensil Kecil di Sudut -->
+                    <div class="relative aspect-square rounded-2xl bg-white border-2 border-stabiloBorder shadow-sm overflow-hidden flex items-center justify-center text-blue-300 text-4xl">
+                        <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
+                        <i id="icon-profil-user" class="fa-solid fa-user"></i>
+                        <button type="button" onclick="event.stopPropagation(); gantiFotoProfil();" aria-label="Ubah foto" title="Ubah foto" class="w-5 h-5 rounded-full bg-stabilo hover:bg-lime-400 text-blue-950 border border-stabiloBorder shadow flex items-center justify-center text-[9px] absolute bottom-2 right-2 z-10 transition">
+                            <i class="fa-solid fa-pencil"></i>
                         </button>
                     </div>
-                    <!-- Kolom 2: Identitas -->
-                    <div class="space-y-1 min-w-0">
+                    <!-- Kotak 2: Identitas Full -->
+                    <div class="aspect-square rounded-2xl bg-white border-2 border-stabiloBorder shadow-sm p-3.5 flex flex-col justify-center space-y-1.5 min-w-0 overflow-hidden">
                         <h3 id="profil-nama-user" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">-</h3>
                         <p id="profil-meta-user" class="text-xs text-slate-500 font-semibold break-words">-</p>
-                        <span id="badge-role-user" class="inline-block bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
+                        <span id="badge-role-user" class="inline-block w-fit bg-blue-600 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase mt-1">SISWA</span>
                     </div>
                 </div>
 
