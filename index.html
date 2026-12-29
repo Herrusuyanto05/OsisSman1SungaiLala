@@ -310,9 +310,18 @@
                             <img id="img-profil-user" src="" alt="Foto Profil" onclick="bukaLightbox(this.dataset.fullSrc || this.src)" class="w-full h-full object-cover object-top hidden cursor-zoom-in">
                             <i id="icon-profil-user" class="fa-solid fa-user"></i>
                         </div>
-                        <button type="button" onclick="event.stopPropagation(); gantiFotoProfil();" aria-label="Ubah foto" title="Ubah foto" class="w-8 h-8 rounded-full bg-stabilo hover:bg-lime-400 text-blue-950 border-2 border-white shadow flex items-center justify-center text-xs absolute bottom-1 right-1 z-10 transition">
+                        <button type="button" id="btn-menu-foto-profil" onclick="event.stopPropagation(); bukaMenuFotoProfil();" aria-label="Menu foto profil" title="Menu foto profil" class="w-8 h-8 rounded-full bg-stabilo hover:bg-lime-400 text-blue-950 border-2 border-white shadow flex items-center justify-center text-xs absolute bottom-1 right-1 z-10 transition">
                             <i class="fa-solid fa-pencil"></i>
                         </button>
+                        <!-- Menu Popover Ganti / Hapus Foto -->
+                        <div id="menu-foto-profil" class="hidden absolute bottom-11 right-0 z-30 w-36 bg-white rounded-xl border-2 border-stabiloBorder shadow-lg overflow-hidden py-1 text-left">
+                            <button type="button" onclick="event.stopPropagation(); tutupMenuFotoProfil(); gantiFotoProfil();" class="w-full px-3 py-2 text-xs font-bold text-slate-800 hover:bg-stabiloBg flex items-center gap-2 transition">
+                                <i class="fa-solid fa-camera text-blue-600 w-3.5 text-center"></i> Ganti foto
+                            </button>
+                            <button type="button" id="btn-hapus-foto-profil" onclick="event.stopPropagation(); tutupMenuFotoProfil(); hapusFotoProfil();" class="w-full px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition border-t border-slate-100">
+                                <i class="fa-solid fa-trash-can w-3.5 text-center"></i> Hapus foto
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Identitas Tanpa Kotak (Rata Tengah) -->
