@@ -9,37 +9,6 @@
         alert((isErr ? 'Gagal: ' : '') + msg);
     }
 
-    function fileToDataUrl(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ''));
-            reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
-            reader.readAsDataURL(file);
-        });
-    }
-
-    function compressFileToDataUrl(file, maxWidth = 1280, quality = 0.78) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-                const img = new Image();
-                img.onload = () => {
-                    const scale = Math.min(1, maxWidth / img.width);
-                    const canvas = document.createElement('canvas');
-                    canvas.width = Math.max(1, Math.round(img.width * scale));
-                    canvas.height = Math.max(1, Math.round(img.height * scale));
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    resolve(canvas.toDataURL('image/jpeg', quality));
-                };
-                img.onerror = () => fileToDataUrl(file).then(resolve, reject);
-                img.src = String(reader.result || '');
-            };
-            reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
-            reader.readAsDataURL(file);
-        });
-    }
-
     function renderPreviews() {
         const previewWrap = document.getElementById('galeriPreviewWrap');
         const previewGrid = document.getElementById('galeriPreviewGrid');
@@ -166,15 +135,30 @@
             const files = selectedFiles.length ? selectedFiles.map(x => x.file) : Array.from(fileInput.files || []);
             if (!judul || !files.length) return notify('Lengkapi judul dan minimal 1 file foto.', true);
 
+            if (typeof window.uploadFotoKeDriveViaAppsScript !== 'function') {
+                return notify('Fungsi upload Google Drive tidak tersedia.', true);
+            }
+
             const btn = document.getElementById('btnSubmitGaleriUpload');
             btn.disabled = true;
-            btn.textContent = `Mengupload (${files.length} foto)...`;
 
             try {
                 const fotoList = [];
-                for (const file of files) {
-                    const dataUrl = await compressFileToDataUrl(file);
-                    fotoList.push(dataUrl);
+                for (let i = 0; i < files.length; i++) {
+                    btn.textContent = `Mengupload ke Drive (${i + 1}/${files.length})...`;
+                    const uploaded = await window.uploadFotoKeDriveViaAppsScript(files[i], 'galeri', {
+                        overwrite: false,
+                        nama: judul
+                    });
+                    const link = uploaded?.foto_url || (
+                        uploaded?.file_id && typeof window.driveThumbUrl === 'function'
+                            ? window.driveThumbUrl(uploaded.file_id, 'w1000')
+                            : ''
+                    );
+                    if (!link) {
+                        throw new Error(`Foto ke-${i + 1} gagal mendapatkan link Google Drive.`);
+                    }
+                    fotoList.push(link);
                 }
 
                 const fotoPayload = fotoList.length === 1 ? fotoList[0] : JSON.stringify(fotoList);
@@ -205,7 +189,7 @@
                 fileInput.value = '';
                 clearSelectedFiles();
                 closeModal(false);
-                notify(fotoList.length > 1 ? `Album ${fotoList.length} foto berhasil diupload.` : 'Foto galeri berhasil diupload.');
+                notify(fotoList.length > 1 ? `Album ${fotoList.length} foto berhasil diupload ke Drive.` : 'Foto galeri berhasil diupload ke Drive.');
 
                 if (typeof window.syncAllFromSupabase === 'function') {
                     window.syncAllFromSupabase().catch(() => {});
