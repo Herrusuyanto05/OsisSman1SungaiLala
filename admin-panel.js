@@ -10,6 +10,73 @@
         onChanged: null
     };
 
+    let serverAnchorMs = typeof window.__osisServerNowMs === 'number' ? window.__osisServerNowMs : null;
+    let serverSynced = false;
+
+    async function syncServerTime(force = false) {
+        if (typeof window.__osisServerNowMs === 'number' && !force) {
+            serverAnchorMs = window.__osisServerNowMs;
+            return serverAnchorMs;
+        }
+        if (serverSynced && !force && serverAnchorMs !== null) return serverAnchorMs;
+        try {
+            const url = (typeof PORTAL_CONFIG !== 'undefined' && PORTAL_CONFIG.supabaseUrl)
+                ? `${PORTAL_CONFIG.supabaseUrl}/rest/v1/`
+                : window.location.origin;
+            const headers = (typeof PORTAL_CONFIG !== 'undefined' && PORTAL_CONFIG.supabaseKey)
+                ? { apikey: PORTAL_CONFIG.supabaseKey }
+                : {};
+            const res = await fetch(url, { method: 'HEAD', headers, cache: 'no-store' });
+            const dateHeader = res.headers.get('Date') || res.headers.get('date');
+            if (dateHeader) {
+                const parsed = Date.parse(dateHeader);
+                if (!Number.isNaN(parsed)) {
+                    serverAnchorMs = parsed;
+                    serverSynced = true;
+                    window.__osisServerNowMs = parsed;
+                    return serverAnchorMs;
+                }
+            }
+        } catch (_) {}
+        return serverAnchorMs;
+    }
+
+    function parseTimestampWIB(raw) {
+        if (!raw) return NaN;
+        if (typeof raw === 'number') return raw;
+        let s = String(raw).trim();
+        if (!s) return NaN;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+            s += 'T00:00:00+07:00';
+        } else if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) {
+            s = s.replace(' ', 'T') + '+07:00';
+        }
+        return Date.parse(s);
+    }
+
+    function formatWaktuRelatif(raw) {
+        const targetMs = parseTimestampWIB(raw);
+        if (Number.isNaN(targetMs)) return '';
+        const anchor = typeof window.__osisServerNowMs === 'number' ? window.__osisServerNowMs : serverAnchorMs;
+        if (anchor === null) {
+            return String(raw || '').slice(0, 10);
+        }
+        const diffSec = Math.floor((anchor - targetMs) / 1000);
+        if (diffSec < 60) return 'now';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin} menit`;
+        const diffJam = Math.floor(diffMin / 60);
+        if (diffJam < 24) return `${diffJam} jam`;
+        const diffHari = Math.floor(diffJam / 24);
+        if (diffHari < 7) return `${diffHari} hari`;
+        const diffMinggu = Math.floor(diffHari / 7);
+        if (diffHari < 30) return `${diffMinggu} minggu`;
+        const diffBulan = Math.floor(diffHari / 30);
+        if (diffHari < 365) return `${diffBulan} bulan`;
+        const diffTahun = Math.floor(diffHari / 365);
+        return `${diffTahun} tahun`;
+    }
+
     function isAdmin() {
         return !!(PortalState.user && ADMIN_ROLES.includes(String(PortalState.user.role || '').toUpperCase()));
     }
@@ -265,23 +332,25 @@
         document.getElementById('adminKomentarModalTitle').textContent = judul || 'Komentar';
         bodyEl.innerHTML = `<div class="rounded-xl border border-lime-400 bg-white p-3 text-center text-slate-500">Memuat komentar...</div>`;
 
-        const { rows } = await fetchKomentarPostingan();
+        const [, { rows }] = await Promise.all([
+            syncServerTime(true),
+            fetchKomentarPostingan()
+        ]);
         const list = filterKomentarUntukItem(rows, tipe, itemId);
 
         const itemsHtml = list.length
             ? list.map((k) => {
                 const nama = k.nama_pengirim || k.nama || k.penulis || k.user_nama || 'Pengguna';
-                const role = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${k.role_pengirim}` : '';
-                const tgl = String(k.created_at || k.tanggal || '').slice(0, 10);
+                const waktu = formatWaktuRelatif(k.created_at || k.tanggal);
                 const isi = k.isi || k.komentar || k.teks || '';
                 return `
                     <div class="rounded-xl border border-lime-500 bg-white px-3 py-2.5 flex items-start justify-between gap-2">
                         <div class="min-w-0 space-y-0.5">
-                            <p class="text-[10px] font-black text-blue-950 truncate">${escapeHtml(nama + role)}</p>
-                            <p class="text-[11px] text-slate-800 whitespace-pre-line break-words">${escapeHtml(isi)}</p>
+                            <p style="font-size:7px;line-height:1.2;color:#1d4ed8" class="font-bold truncate">${escapeHtml(nama)}</p>
+                            <p style="font-size:11px;line-height:1.35;color:#000000" class="whitespace-pre-line break-words">${escapeHtml(isi)}</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            ${tgl ? `<span class="text-[9px] font-semibold text-slate-500">${escapeHtml(tgl)}</span>` : ''}
+                            ${waktu ? `<span style="font-size:7px;line-height:1.2" class="font-semibold text-slate-500 whitespace-nowrap">${escapeHtml(waktu)}</span>` : ''}
                             <button type="button" data-modal-del-komen="${escapeHtml(k.id ?? '')}" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
                         </div>
                     </div>
@@ -1175,8 +1244,11 @@
 
             const peng = PortalState.cache.pengumuman || [];
             const gal = PortalState.cache.galeri || [];
-            const asp = await sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => PortalState.cache.aspirasi || []);
-            const { table: komentarTable, rows: komentarRows } = await fetchKomentarPostingan();
+            const [, asp, { table: komentarTable, rows: komentarRows }] = await Promise.all([
+                syncServerTime(false),
+                sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => PortalState.cache.aspirasi || []),
+                fetchKomentarPostingan()
+            ]);
 
             const tabBtn = (key, label) => `
                 <button type="button" data-mod-tab="${key}" class="flex-1 py-2 rounded-xl text-[11px] font-black border ${activeTab === key ? 'bg-stabilo text-blue-950 border-stabiloBorder' : 'bg-white text-slate-600 border-slate-200'}">${label}</button>
@@ -1187,8 +1259,8 @@
                 listHtml = peng.map(item => {
                     const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w1000') : (item.foto_url || '');
                     const full = typeof driveThumbUrl === 'function' ? driveThumbUrl(item.foto_url, 'w1600') : (item.foto_url || '');
-                    const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
-                    const metaAdmin = tgl ? `ADMIN • ${tgl}` : 'ADMIN';
+                    const namaPost = item.anonim ? 'ANONIM' : (item.nama || 'ADMIN OSIS');
+                    const waktuPost = formatWaktuRelatif(item.created_at || item.tanggal);
                     const komentarItem = filterKomentarUntukItem(komentarRows, 'pengumuman', item.id);
                     return `
                         <article data-mod-open-detail="pengumuman" data-mod-id="${escapeHtml(item.id ?? '')}" class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden cursor-pointer hover:border-stabiloBorder transition">
@@ -1197,14 +1269,17 @@
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Pengumuman')}</h4>
-                                        <p class="text-[10px] font-semibold text-slate-500">${escapeHtml(metaAdmin)}</p>
+                                        <div class="flex items-center gap-2 mt-0.5">
+                                            <span style="font-size:7px;line-height:1.2;color:#1d4ed8" class="font-bold truncate">${escapeHtml(namaPost)}</span>
+                                            ${waktuPost ? `<span style="font-size:7px;line-height:1.2" class="font-semibold text-slate-500 whitespace-nowrap">${escapeHtml(waktuPost)}</span>` : ''}
+                                        </div>
                                     </div>
                                     <div class="flex gap-1.5 shrink-0" onclick="event.stopPropagation()">
                                         <button type="button" data-mod-edit-peng="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
                                         <button type="button" data-mod-del-peng="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
                                     </div>
                                 </div>
-                                <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.isi || '')}</p>
+                                <p style="font-size:11px;line-height:1.45;color:#000000" class="whitespace-pre-line">${escapeHtml(item.isi || '')}</p>
                                 <div onclick="event.stopPropagation()">${renderKomentarToggleButton('pengumuman', item.id, komentarItem.length)}</div>
                             </div>
                         </article>
@@ -1216,7 +1291,8 @@
                     const firstPhoto = photos[0] || '';
                     const thumb = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w1000') : firstPhoto;
                     const full = typeof driveThumbUrl === 'function' ? driveThumbUrl(firstPhoto, 'w1600') : firstPhoto;
-                    const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
+                    const namaPost = item.anonim ? 'ANONIM' : (item.nama || 'ADMIN OSIS');
+                    const waktuPost = formatWaktuRelatif(item.created_at || item.tanggal);
                     const badge = photos.length > 1
                         ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/75 text-white text-[10px] font-bold">${photos.length} foto</span>`
                         : '';
@@ -1233,7 +1309,10 @@
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0 space-y-0.5">
                                         <h4 class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.judul || 'Kegiatan OSIS')}</h4>
-                                        ${tgl ? `<p class="text-[10px] text-slate-500 font-semibold">${escapeHtml(tgl)}</p>` : ''}
+                                        <div class="flex items-center gap-2">
+                                            <span style="font-size:7px;line-height:1.2;color:#1d4ed8" class="font-bold truncate">${escapeHtml(namaPost)}</span>
+                                            ${waktuPost ? `<span style="font-size:7px;line-height:1.2" class="font-semibold text-slate-500 whitespace-nowrap">${escapeHtml(waktuPost)}</span>` : ''}
+                                        </div>
                                     </div>
                                     <div class="flex gap-1.5 shrink-0" onclick="event.stopPropagation()">
                                         <button type="button" data-mod-edit-gal="${escapeHtml(item.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder font-black">Edit</button>
@@ -1252,15 +1331,16 @@
                     const isiBersih = match ? match[1].trim() : rawIsi.trim();
                     const namaDariIsi = match ? match[2].split('/')[0].trim() : '';
                     const namaAkun = String(item.nama || namaDariIsi || 'Anggota').trim();
-                    const pengirim = item.anonim ? 'Anonim' : namaAkun;
+                    const pengirim = item.anonim ? 'ANONIM' : namaAkun;
+                    const waktuAsp = formatWaktuRelatif(item.created_at || item.tanggal);
                     return `
                         <article class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] font-bold text-blue-700">${escapeHtml(pengirim)}</span>
-                                <span class="text-[9px] text-slate-400">${escapeHtml(String(item.created_at || '').slice(0, 10))}</span>
+                                <span style="font-size:7px;line-height:1.2;color:#1d4ed8" class="font-bold truncate">${escapeHtml(pengirim)}</span>
+                                <span style="font-size:7px;line-height:1.2" class="text-slate-500 font-semibold whitespace-nowrap">${escapeHtml(waktuAsp)}</span>
                             </div>
                             <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(item.judul || 'Aspirasi')}</h4>
-                            <p class="text-[11px] text-slate-700 whitespace-pre-line">${escapeHtml(isiBersih)}</p>
+                            <p style="font-size:11px;line-height:1.45;color:#000000" class="whitespace-pre-line">${escapeHtml(isiBersih)}</p>
                             <div class="mt-2 p-2.5 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2 text-[11px] text-blue-950">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="font-extrabold">Balasan / Komentar OSIS</span>
