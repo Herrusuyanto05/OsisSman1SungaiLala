@@ -2,6 +2,7 @@
     const ADMIN_ROLES = ['ADMIN', 'ADMIN_UTAMA'];
     let adminModalEl = null;
     let adminKomentarModalEl = null;
+    let isBindingPanels = false;
     let komentarModalState = {
         table: 'komentar_osis',
         tipe: 'pengumuman',
@@ -85,16 +86,37 @@
         return !!(PortalState.user && String(PortalState.user.role || '').toUpperCase() === 'ADMIN_UTAMA');
     }
 
-    function forceUnlockBodyScroll() {
+    function hasAnyActiveOverlay() {
         const lbActive = document.getElementById('imgLightboxModal')?.classList.contains('active');
         const adminOpen = adminModalEl && !adminModalEl.classList.contains('hidden');
         const komenOpen = adminKomentarModalEl && !adminKomentarModalEl.classList.contains('hidden');
-        if (!lbActive && !adminOpen && !komenOpen) {
-            document.body.style.overflow = '';
-            document.documentElement.style.overflow = '';
-            document.body.classList.remove('overflow-hidden');
-            document.documentElement.classList.remove('overflow-hidden');
-        }
+        const extraOpen = Array.from(document.querySelectorAll('[data-upload-modal], [data-overlay-active="true"]')).some(el => {
+            if (el.classList.contains('hidden')) return false;
+            const style = window.getComputedStyle(el);
+            return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0;
+        });
+        return Boolean(lbActive || adminOpen || komenOpen || extraOpen);
+    }
+
+    function forceUnlockBodyScroll() {
+        if (hasAnyActiveOverlay()) return;
+        document.body.style.overflow = '';
+        document.body.style.overflowY = '';
+        document.body.style.touchAction = '';
+        document.body.style.position = '';
+        document.documentElement.style.overflow = '';
+        document.documentElement.style.overflowY = '';
+        document.body.classList.remove('overflow-hidden');
+        document.documentElement.classList.remove('overflow-hidden');
+    }
+
+    function scheduleUnlockBurst() {
+        forceUnlockBodyScroll();
+        requestAnimationFrame(() => {
+            forceUnlockBodyScroll();
+            setTimeout(forceUnlockBodyScroll, 120);
+            setTimeout(forceUnlockBodyScroll, 350);
+        });
     }
 
     function ensureModal() {
@@ -133,12 +155,10 @@
     function closeAdminModal(fromPopState = false) {
         closeAdminKomentarModal(false);
         if (adminModalEl) adminModalEl.classList.add('hidden');
-        const lbActive = document.getElementById('imgLightboxModal')?.classList.contains('active');
-        if (!lbActive) document.body.style.overflow = '';
         if (typeof window.portalHistoryCloseOverlay === 'function') {
             window.portalHistoryCloseOverlay('admin-action', fromPopState);
         }
-        forceUnlockBodyScroll();
+        scheduleUnlockBurst();
     }
 
     function ensureAdminKomentarModal() {
@@ -168,7 +188,7 @@
         if (typeof window.portalHistoryCloseOverlay === 'function') {
             window.portalHistoryCloseOverlay('admin-komentar', fromPopState);
         }
-        forceUnlockBodyScroll();
+        scheduleUnlockBurst();
     }
 
     function scrollElementToBottom(el) {
@@ -230,6 +250,7 @@
                     btnEl.disabled = false;
                     btnEl.innerHTML = prevText || '<i class="fa-solid fa-cloud-arrow-up mr-1"></i>Upload';
                 }
+                scheduleUnlockBurst();
             }
         };
         picker.click();
@@ -400,6 +421,7 @@
         ensureAdminKomentarModal();
         komentarModalState = { table, tipe, itemId, judul, onChanged };
         adminKomentarModalEl.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
         if (typeof window.portalHistoryOpenOverlay === 'function') {
             window.portalHistoryOpenOverlay('admin-komentar');
         }
@@ -531,7 +553,7 @@
                     });
                 }
                 await syncAllFromSupabase();
-                closeAdminModal();
+                closeAdminModal(false);
                 notify('Profil & kontak berhasil disimpan.');
             } catch (err) {
                 notify(err.message, true);
@@ -634,7 +656,7 @@
                     });
                 }
                 await syncAllFromSupabase();
-                closeAdminModal();
+                closeAdminModal(false);
                 notify('Struktur inti berhasil disimpan.');
             } catch (err) {
                 notify(err.message, true);
@@ -1024,8 +1046,12 @@
         document.getElementById('btnTriggerUploadGaleri').addEventListener('click', () => {
             closeAdminModal(false);
             setTimeout(() => {
-                bukaUploadGaleri();
-                forceUnlockBodyScroll();
+                if (typeof window.bukaUploadGaleri === 'function') {
+                    window.bukaUploadGaleri();
+                } else if (typeof bukaUploadGaleri === 'function') {
+                    bukaUploadGaleri();
+                }
+                scheduleUnlockBurst();
             }, 60);
         });
         document.querySelectorAll('#adminModalBody [data-galeri-open-detail]').forEach(card => {
@@ -1261,7 +1287,7 @@
                     headers: { Prefer: 'return=representation' },
                     body: JSON.stringify(rows)
                 });
-                closeAdminModal();
+                closeAdminModal(false);
                 notify(`Berhasil import ${rows.length} akun.`);
             } catch (err) {
                 notify(err.message, true);
@@ -1574,34 +1600,52 @@
     window.openAdminModerasiTerpadu = openAdminModerasiTerpadu;
 
     function bindPanelCards() {
-        const map = [
-            ['panel-admin-utama', 'Logo, Struktur & Bidang OSIS', openStrukturBidangModal],
-            ['panel-admin-utama', 'Import .xlsx Data Master', openImportAkunModal],
-            ['panel-admin-utama', 'Atur Profil & Kontak OSIS', openProfilKontakModal],
-            ['panel-admin-utama', 'Kelola Akun & Role Admin', () => openAkunRoleModal({ onlyAdd: false })],
-            ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
-            ['panel-admin-osis', 'Galeri Kegiatan', openGaleriAdminModal],
-            ['panel-admin-osis', 'Kelola Postingan', () => openAdminModerasiTerpadu('pengumuman')],
-            ['panel-admin-osis', 'Tambah Anggota / Peserta Login', () => openAkunRoleModal({ onlyAdd: true })]
-        ];
+        if (isBindingPanels) return;
+        isBindingPanels = true;
+        try {
+            const map = [
+                ['panel-admin-utama', 'Logo, Struktur & Bidang OSIS', openStrukturBidangModal],
+                ['panel-admin-utama', 'Import .xlsx Data Master', openImportAkunModal],
+                ['panel-admin-utama', 'Atur Profil & Kontak OSIS', openProfilKontakModal],
+                ['panel-admin-utama', 'Kelola Akun & Role Admin', () => openAkunRoleModal({ onlyAdd: false })],
+                ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
+                ['panel-admin-osis', 'Galeri Kegiatan', openGaleriAdminModal],
+                ['panel-admin-osis', 'Kelola Postingan', () => openAdminModerasiTerpadu('pengumuman')],
+                ['panel-admin-osis', 'Tambah Anggota / Peserta Login', () => openAkunRoleModal({ onlyAdd: true })]
+            ];
 
-        map.forEach(([panelId, label, handler]) => {
-            const panel = document.getElementById(panelId);
-            if (!panel) return;
-            panel.querySelectorAll('div').forEach(el => {
-                if (el.dataset.adminBound) return;
-                if (el.textContent && el.textContent.includes(label) && el.children.length <= 2) {
-                    el.dataset.adminBound = '1';
-                    el.classList.add('cursor-pointer', 'hover:brightness-95', 'transition');
-                    el.addEventListener('click', handler);
-                }
+            map.forEach(([panelId, label, handler]) => {
+                const panel = document.getElementById(panelId);
+                if (!panel) return;
+                panel.querySelectorAll('div').forEach(el => {
+                    if (el.dataset.adminBound) return;
+                    if (el.textContent && el.textContent.includes(label) && el.children.length <= 2) {
+                        el.dataset.adminBound = '1';
+                        el.classList.add('cursor-pointer', 'hover:brightness-95', 'transition');
+                        el.addEventListener('click', handler);
+                    }
+                });
             });
-        });
+        } finally {
+            isBindingPanels = false;
+        }
     }
+
+    window.addEventListener('popstate', scheduleUnlockBurst);
+    window.addEventListener('focus', scheduleUnlockBurst);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) scheduleUnlockBurst();
+    });
 
     document.addEventListener('DOMContentLoaded', () => {
         bindPanelCards();
-        const observer = new MutationObserver(bindPanelCards);
+        scheduleUnlockBurst();
+        const observer = new MutationObserver(() => {
+            requestAnimationFrame(() => {
+                bindPanelCards();
+                forceUnlockBodyScroll();
+            });
+        });
         const akunSec = document.getElementById('page-akun');
         if (akunSec) observer.observe(akunSec, { childList: true, subtree: true });
     });
