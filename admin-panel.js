@@ -1058,7 +1058,7 @@
         });
     }
 
-    // 8. MODERASI TERPADU (3 TAB: TAMPILAN SEPERTI POSTINGAN ASLI + KOMENTAR)
+    // 8. KELOLA POSTINGAN (3 TAB: TAMPILAN SEPERTI POSTINGAN ASLI + KOMENTAR)
     async function openAdminModerasiTerpadu(defaultTab = 'pengumuman') {
         if (!isAdmin()) return notify('Khusus Admin.', true);
         let activeTab = defaultTab;
@@ -1167,7 +1167,7 @@
                 }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada aspirasi.</p>';
             }
 
-            openAdminModal('Moderasi Terpadu OSIS', `
+            openAdminModal('Kelola Postingan', `
                 <div class="max-w-3xl mx-auto space-y-3">
                     <div class="flex gap-1.5">
                         ${tabBtn('pengumuman', `Pengumuman (${peng.length})`)}
@@ -1339,7 +1339,7 @@
             ['panel-admin-utama', 'Kelola Akun & Role Admin', () => openAkunRoleModal({ onlyAdd: false })],
             ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
             ['panel-admin-osis', 'Upload / Hapus Galeri Kegiatan', openGaleriAdminModal],
-            ['panel-admin-osis', 'Moderasi & Balas Komentar', () => openAdminModerasiTerpadu('pengumuman')],
+            ['panel-admin-osis', 'Kelola Postingan', () => openAdminModerasiTerpadu('pengumuman')],
             ['panel-admin-osis', 'Tambah Anggota / Peserta Login', () => openAkunRoleModal({ onlyAdd: true })]
         ];
 
