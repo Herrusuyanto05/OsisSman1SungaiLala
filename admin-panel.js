@@ -860,9 +860,47 @@
         `);
     }
 
-    // 6. KELOLA AKUN & ROLE ADMIN
-    async function openAkunRoleModal() {
+    // 6. KELOLA AKUN & ROLE ADMIN (support mode onlyAdd untuk Tambah Anggota)
+    async function openAkunRoleModal(options = {}) {
         if (!isAdmin()) return notify('Khusus Admin.', true);
+        const onlyAdd = !!options.onlyAdd;
+
+        if (onlyAdd) {
+            openAdminModal('Tambah Anggota / Peserta Login', `
+                <form id="formAkunBaru" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input name="nisn" required placeholder="NISN/ID" class="p-2 border rounded-lg bg-white">
+                    <input name="nama" required placeholder="Nama" class="p-2 border rounded-lg bg-white">
+                    <input name="kelas" placeholder="Kelas" class="p-2 border rounded-lg bg-white">
+                    <input name="password" required placeholder="Password" class="p-2 border rounded-lg bg-white">
+                    <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Akun</button>
+                </form>
+            `);
+
+            document.getElementById('formAkunBaru').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const fd = new FormData(e.target);
+                const payload = [{
+                    nisn: String(fd.get('nisn') || '').trim().toUpperCase(),
+                    nama: String(fd.get('nama') || '').trim(),
+                    kelas: String(fd.get('kelas') || '').trim(),
+                    password: String(fd.get('password') || '').trim(),
+                    role: 'SISWA'
+                }];
+                try {
+                    await sbRequest('akun_osis', '', {
+                        method: 'POST',
+                        headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify(payload)
+                    });
+                    notify('Akun tersimpan.');
+                    openAkunRoleModal({ onlyAdd: true });
+                } catch (err) {
+                    notify(err.message, true);
+                }
+            });
+            return;
+        }
+
         const rows = await sbRequest('akun_osis', '?select=id,nisn,nama,kelas,role&order=nisn.asc&limit=1000').catch(() => []);
         const allRows = Array.isArray(rows) ? rows : [];
 
@@ -1298,11 +1336,11 @@
             ['panel-admin-utama', 'Logo, Struktur & Bidang OSIS', openStrukturBidangModal],
             ['panel-admin-utama', 'Import .xlsx Data Master', openImportAkunModal],
             ['panel-admin-utama', 'Atur Profil & Kontak OSIS', openProfilKontakModal],
-            ['panel-admin-utama', 'Kelola Akun & Role Admin', openAkunRoleModal],
+            ['panel-admin-utama', 'Kelola Akun & Role Admin', () => openAkunRoleModal({ onlyAdd: false })],
             ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
             ['panel-admin-osis', 'Upload / Hapus Galeri Kegiatan', openGaleriAdminModal],
             ['panel-admin-osis', 'Moderasi & Balas Komentar', () => openAdminModerasiTerpadu('pengumuman')],
-            ['panel-admin-osis', 'Tambah Anggota / Peserta Login', openAkunRoleModal]
+            ['panel-admin-osis', 'Tambah Anggota / Peserta Login', () => openAkunRoleModal({ onlyAdd: true })]
         ];
 
         map.forEach(([panelId, label, handler]) => {
