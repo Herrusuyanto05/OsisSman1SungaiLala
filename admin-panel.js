@@ -1288,6 +1288,7 @@
                 sbRequest('aspirasi_osis', '?select=*&order=created_at.desc&limit=50').catch(() => PortalState.cache.aspirasi || []),
                 fetchKomentarPostingan()
             ]);
+            const aspList = Array.isArray(asp) ? asp : [];
 
             const tabBtn = (key, label) => `
                 <button type="button" data-mod-tab="${key}" class="flex-1 py-2 rounded-xl text-[11px] font-black border ${activeTab === key ? 'bg-stabilo text-blue-950 border-stabiloBorder' : 'bg-white text-slate-600 border-slate-200'}">${label}</button>
@@ -1372,7 +1373,7 @@
                     `;
                 }).join('') || '<p class="col-span-2 text-slate-500 italic text-center py-4">Belum ada galeri.</p>';
             } else {
-                listHtml = (asp || []).map(item => {
+                listHtml = aspList.map(item => {
                     const rawIsi = String(item.isi || '');
                     const match = rawIsi.match(/^(.*?)\s*[—-]+\s*\(([^()]+)\)\s*$/s);
                     const isiBersih = match ? match[1].trim() : rawIsi.trim();
@@ -1380,6 +1381,7 @@
                     const namaAkun = String(item.nama || namaDariIsi || 'Anggota').trim();
                     const pengirim = item.anonim ? 'ANONIM' : namaAkun;
                     const waktuAsp = formatWaktuRelatif(item.created_at || item.tanggal);
+                    const komentarItem = filterKomentarUntukItem(komentarRows, 'aspirasi', item.id);
                     return `
                         <article class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
@@ -1398,6 +1400,7 @@
                                     <button type="button" data-mod-save-balas="${escapeHtml(item.id ?? '')}" class="px-3 rounded-lg bg-blue-600 text-white font-bold">Simpan</button>
                                 </div>
                             </div>
+                            ${renderKomentarToggleButton('aspirasi', item.id, komentarItem.length)}
                         </article>
                     `;
                 }).join('') || '<p class="text-slate-500 italic text-center py-4">Belum ada aspirasi.</p>';
@@ -1408,7 +1411,7 @@
                     <div class="flex gap-1.5">
                         ${tabBtn('pengumuman', `Pengumuman (${peng.length})`)}
                         ${tabBtn('galeri', `Galeri (${gal.length})`)}
-                        ${tabBtn('aspirasi', `Aspirasi (${(asp || []).length})`)}
+                        ${tabBtn('aspirasi', `Aspirasi (${aspList.length})`)}
                     </div>
                     <div class="${listWrapperClass}">${listHtml}</div>
                 </div>
@@ -1444,13 +1447,16 @@
                 btn.addEventListener('click', async () => {
                     const tipe = btn.dataset.modOpenKomen;
                     const itemId = btn.dataset.modKomenId;
-                    const sourceList = tipe === 'galeri' ? gal : peng;
+                    const sourceList = tipe === 'galeri' ? gal : (tipe === 'aspirasi' ? aspList : peng);
                     const itemObj = sourceList.find(x => String(x.id) === String(itemId));
+                    const fallbackJudul = tipe === 'galeri'
+                        ? 'Komentar Galeri'
+                        : (tipe === 'aspirasi' ? 'Komentar Aspirasi' : 'Komentar Pengumuman');
                     await openAdminKomentarModal({
                         table: komentarTable,
                         tipe,
                         itemId,
-                        judul: itemObj?.judul || (tipe === 'galeri' ? 'Komentar Galeri' : 'Komentar Pengumuman'),
+                        judul: itemObj?.judul || fallbackJudul,
                         onChanged: renderTab
                     });
                 });
