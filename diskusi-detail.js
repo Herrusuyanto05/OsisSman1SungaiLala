@@ -515,7 +515,7 @@
     async function bukaModalDiskusi(tipe, id, itemData, opts = {}) {
         const modal = ensureModal();
         const normTipe = normalizeTipe(tipe);
-        const allowReply = opts.allowReply !== undefined ? opts.allowReply : normTipe !== 'aspirasi';
+        const allowReply = opts.allowReply !== undefined ? opts.allowReply : true;
         const photos = extractPhotos(itemData || {});
 
         currentState = {
@@ -552,7 +552,7 @@
 
     async function handleKirimKomentar(e, source = 'detail') {
         e.preventDefault();
-        if (currentState.loading || !currentState.allowReply || currentState.tipe === 'aspirasi') return;
+        if (currentState.loading || !currentState.allowReply) return;
 
         const isModalSource = source === 'modal';
         const input = document.getElementById(isModalSource ? 'dk-input-komentar' : 'dd-input-komentar');
@@ -601,7 +601,7 @@
     window.bukaDetailGaleri = (id, itemData) =>
         bukaModalDiskusi('galeri', id, itemData || PortalState?.cache?.galeri?.find(x => String(x.id) === String(id)) || {}, { allowReply: true });
     window.bukaDetailAspirasi = (id, itemData) =>
-        bukaModalDiskusi('aspirasi', id, itemData || PortalState?.cache?.aspirasi?.find(x => String(x.id) === String(id)) || {}, { allowReply: false });
+        bukaModalDiskusi('aspirasi', id, itemData || PortalState?.cache?.aspirasi?.find(x => String(x.id) === String(id)) || {}, { allowReply: true });
     window.closeDiskusiDetail = closeDiskusiDetail;
     window.tutupModalDiskusi = () => closeDiskusiDetail(false);
 })();
