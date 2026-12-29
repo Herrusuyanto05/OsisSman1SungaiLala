@@ -1114,9 +1114,11 @@ function renderAspirasi(items = []) {
         const namaDariIsi = match ? match[2].split('/')[0].trim() : '';
         const namaAkun = String(a.nama || namaDariIsi || 'Anggota').trim();
         const pengirim = a.anonim ? 'Anonim' : escapeHtml(namaAkun);
+        const idSafe = escapeHtml(a.id ?? '');
 
         return `
-            <div class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
+            <div onclick="if(typeof bukaDetailAspirasi==='function')bukaDetailAspirasi('${idSafe}', PortalState.cache.aspirasi.find(x=>String(x.id)==='${idSafe}'))"
+                 class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5 cursor-pointer hover:border-stabiloBorder transition">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[10px] font-bold text-blue-700">${pengirim}</span>
                     <span class="text-[9px] text-slate-400">${escapeHtml((a.created_at || '').slice(0, 10))}</span>
@@ -1128,6 +1130,12 @@ function renderAspirasi(items = []) {
                         <span class="font-extrabold">Balasan OSIS:</span> ${escapeHtml(a.balasan_admin)}
                     </div>
                 ` : ''}
+                <div class="pt-1.5 flex items-center justify-end">
+                    <button type="button" onclick="event.stopPropagation(); if(typeof bukaDetailAspirasi==='function')bukaDetailAspirasi('${idSafe}', PortalState.cache.aspirasi.find(x=>String(x.id)==='${idSafe}'))"
+                            class="px-2.5 py-1 rounded-lg bg-lime-50 hover:bg-lime-100 text-lime-800 border border-stabiloBorder text-[10px] font-extrabold transition">
+                        <i class="fa-regular fa-comments mr-1"></i>Komentar
+                    </button>
+                </div>
             </div>
         `;
     }).join('');
