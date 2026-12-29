@@ -1600,7 +1600,7 @@
         try {
             const map = [
                 ['panel-admin-utama', 'Logo, Struktur & Bidang OSIS', openStrukturBidangModal],
-                ['panel-admin-utama', 'Import .xlsx Data Master', openImportAkunModal],
+                ['panel-admin-utama', 'Import Data Master', openImportAkunModal],
                 ['panel-admin-utama', 'Atur Profil & Kontak OSIS', openProfilKontakModal],
                 ['panel-admin-utama', 'Kelola Akun & Role Admin', () => openAkunRoleModal({ onlyAdd: false })],
                 ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
