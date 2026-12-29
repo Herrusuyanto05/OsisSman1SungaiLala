@@ -508,6 +508,67 @@ function escapeHtml(text) {
         .replace(/'/g, '&#039;');
 }
 
+function konfirmasiCantik({
+    judul = 'Konfirmasi',
+    pesan = 'Yakin ingin melanjutkan?',
+    teksYa = 'Ya',
+    teksBatal = 'Batal',
+    bahaya = false
+} = {}) {
+    return new Promise((resolve) => {
+        document.getElementById('osisConfirmModal')?.remove();
+
+        const modal = document.createElement('div');
+        modal.id = 'osisConfirmModal';
+        modal.className = 'fixed inset-0 z-[2147483647] bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4';
+
+        modal.innerHTML = `
+            <div class="w-full max-w-xs bg-white rounded-2xl border-2 border-stabiloBorder shadow-2xl p-5 text-center space-y-4">
+                <div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center text-lg ${
+                    bahaya ? 'bg-rose-100 text-rose-600' : 'bg-stabiloBg text-lime-700'
+                }">
+                    <i class="fa-solid ${bahaya ? 'fa-trash-can' : 'fa-circle-question'}"></i>
+                </div>
+                <div class="space-y-1">
+                    <h4 class="text-sm font-black text-slate-900">${escapeHtml(judul)}</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(pesan)}</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" id="btnConfirmBatal" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                        ${escapeHtml(teksBatal)}
+                    </button>
+                    <button type="button" id="btnConfirmYa" class="py-2.5 rounded-xl font-black text-xs transition shadow ${
+                        bahaya
+                            ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                            : 'bg-stabilo hover:bg-lime-400 text-blue-950'
+                    }">
+                        ${escapeHtml(teksYa)}
+                    </button>
+                </div>
+            </div>
+        `;
+
+        const cleanup = (hasil) => {
+            document.removeEventListener('keydown', onKey);
+            modal.remove();
+            resolve(hasil);
+        };
+
+        const onKey = (e) => {
+            if (e.key === 'Escape') cleanup(false);
+        };
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) cleanup(false);
+        });
+        modal.querySelector('#btnConfirmBatal').addEventListener('click', () => cleanup(false));
+        modal.querySelector('#btnConfirmYa').addEventListener('click', () => cleanup(true));
+        document.addEventListener('keydown', onKey);
+
+        document.body.appendChild(modal);
+    });
+}
+
 function buildWhatsAppUrl(rawWa) {
     const clean = String(rawWa || '').trim();
     if (!clean) return '';
@@ -1177,7 +1238,13 @@ async function hapusFotoProfil() {
         return;
     }
 
-    const ok = confirm('Hapus foto profil ini?');
+    const ok = await konfirmasiCantik({
+        judul: 'Hapus Foto Profil',
+        pesan: 'Foto profil ini akan dihapus dari akun kamu. Lanjutkan?',
+        teksYa: 'Hapus',
+        teksBatal: 'Batal',
+        bahaya: true
+    });
     if (!ok) return;
 
     try {
