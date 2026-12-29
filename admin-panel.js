@@ -1563,7 +1563,7 @@
             ['panel-admin-utama', 'Atur Profil & Kontak OSIS', openProfilKontakModal],
             ['panel-admin-utama', 'Kelola Akun & Role Admin', () => openAkunRoleModal({ onlyAdd: false })],
             ['panel-admin-osis', 'Buat / Edit Pengumuman & Foto', openPengumumanModal],
-            ['panel-admin-osis', 'Upload Galeri Kegiatan', openGaleriAdminModal],
+            ['panel-admin-osis', 'Galeri Kegiatan', openGaleriAdminModal],
             ['panel-admin-osis', 'Kelola Postingan', () => openAdminModerasiTerpadu('pengumuman')],
             ['panel-admin-osis', 'Tambah Anggota / Peserta Login', () => openAkunRoleModal({ onlyAdd: true })]
         ];
