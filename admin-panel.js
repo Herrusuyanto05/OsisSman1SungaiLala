@@ -90,12 +90,7 @@
         const lbActive = document.getElementById('imgLightboxModal')?.classList.contains('active');
         const adminOpen = adminModalEl && !adminModalEl.classList.contains('hidden');
         const komenOpen = adminKomentarModalEl && !adminKomentarModalEl.classList.contains('hidden');
-        const extraOpen = Array.from(document.querySelectorAll('[data-upload-modal], [data-overlay-active="true"]')).some(el => {
-            if (el.classList.contains('hidden')) return false;
-            const style = window.getComputedStyle(el);
-            return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0;
-        });
-        return Boolean(lbActive || adminOpen || komenOpen || extraOpen);
+        return Boolean(lbActive || adminOpen || komenOpen);
     }
 
     function forceUnlockBodyScroll() {
@@ -1631,7 +1626,9 @@
         }
     }
 
-    window.addEventListener('popstate', scheduleUnlockBurst);
+    window.addEventListener('popstate', () => {
+        requestAnimationFrame(scheduleUnlockBurst);
+    });
     window.addEventListener('focus', scheduleUnlockBurst);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) scheduleUnlockBurst();
