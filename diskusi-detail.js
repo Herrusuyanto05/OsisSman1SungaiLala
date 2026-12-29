@@ -214,10 +214,7 @@
         modal.innerHTML = `
             <div class="dd-sheet" onclick="event.stopPropagation()">
                 <div class="dd-header">
-                    <div class="min-w-0">
-                        <span id="dd-badge" class="inline-block bg-white text-lime-800 border border-stabiloBorder text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">DETAIL</span>
-                        <h3 id="dd-judul" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 truncate">Detail</h3>
-                    </div>
+                    <h3 id="dd-judul" class="text-sm sm:text-base font-extrabold text-slate-900 truncate min-w-0">Detail</h3>
                     <button type="button" id="dd-btn-tutup" class="w-9 h-9 rounded-full bg-white text-slate-700 border border-stabiloBorder flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -245,10 +242,7 @@
         modal.innerHTML = `
             <div class="dd-sheet" onclick="event.stopPropagation()">
                 <div class="dd-header">
-                    <div class="min-w-0">
-                        <span id="dk-badge" class="inline-block bg-white text-lime-800 border border-stabiloBorder text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">KOMENTAR</span>
-                        <h3 id="dk-judul" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 truncate">Komentar</h3>
-                    </div>
+                    <h3 id="dk-judul" class="text-sm sm:text-base font-extrabold text-slate-900 truncate min-w-0">Komentar</h3>
                     <button type="button" id="dk-btn-tutup" class="w-9 h-9 rounded-full bg-white text-slate-700 border border-stabiloBorder flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -329,8 +323,6 @@
 
     async function bukaModalKomentar(opts = {}) {
         const modal = ensureKomentarModal();
-        document.getElementById('dk-badge').textContent =
-            currentState.tipe === 'galeri' ? 'KOMENTAR GALERI' : currentState.tipe === 'aspirasi' ? 'KOMENTAR ASPIRASI' : 'KOMENTAR PENGUMUMAN';
         document.getElementById('dk-judul').textContent = currentState.item?.judul || 'Komentar';
         document.getElementById('dk-form-komentar').classList.toggle('hidden', !currentState.allowReply);
         document.getElementById('dk-body').innerHTML = `<div class="dd-komentar-item text-xs text-center">Memuat komentar...</div>`;
@@ -430,8 +422,6 @@
             allowReply,
             komentar: []
         };
-        document.getElementById('dd-badge').textContent =
-            normTipe === 'galeri' ? 'GALERI OSIS' : normTipe === 'aspirasi' ? 'ASPIRASI OSIS' : 'PENGUMUMAN OSIS';
         document.getElementById('dd-judul').textContent = itemData?.judul || 'Detail';
         document.getElementById('dd-form-komentar').classList.toggle('hidden', !allowReply);
         document.getElementById('dd-body').innerHTML = `<div class="dd-komentar-item text-xs text-center">Memuat diskusi...</div>`;
