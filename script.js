@@ -1014,7 +1014,7 @@ function renderProker(items = []) {
     }
 
     box.innerHTML = items.map((p) => `
-        <div class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
+        <div class="bg-daun-rapat rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
             <div class="flex items-center justify-between gap-2">
                 <span class="bg-stabiloBg text-blue-950 border border-stabiloBorder text-[10px] font-extrabold px-2 py-0.5 rounded-full">
                     ${escapeHtml(p.bidang || 'Umum')}
