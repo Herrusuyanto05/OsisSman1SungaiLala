@@ -190,3 +190,15 @@ body {
 .kontak-icon-btn.tt {
     background: #0f172a;
 }
+
+/* Kunci Panel Admin tetap 1 kolom penuh */
+#box-user-aktif #panel-admin-utama,
+#box-user-aktif #panel-admin-osis {
+    grid-column: 1 / -1;
+    width: 100%;
+}
+
+#panel-admin-utama > div,
+#panel-admin-osis > div {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
