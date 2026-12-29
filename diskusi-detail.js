@@ -36,7 +36,12 @@
             #${MODAL_ID} .dd-header,#${KOMENTAR_MODAL_ID} .dd-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #84cc16;padding-top:calc(12px + env(safe-area-inset-top))}
             #${MODAL_ID} .dd-body,#${KOMENTAR_MODAL_ID} .dd-body{padding:14px 16px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;-webkit-overflow-scrolling:touch}
             #${MODAL_ID} .dd-foto-wrap{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
-            #${MODAL_ID} .dd-foto{display:block;width:100%;max-height:320px;object-fit:cover;object-position:top;border-radius:16px;border:2px solid #84cc16;cursor:zoom-in;background:#eff6ff}
+            #${MODAL_ID} .dd-foto-stage{position:relative;width:100%;touch-action:pan-y}
+            #${MODAL_ID} .dd-foto{display:block;width:100%;max-height:320px;object-fit:cover;object-position:top;border-radius:16px;border:2px solid #84cc16;cursor:zoom-in;background:#eff6ff;user-select:none;-webkit-user-drag:none}
+            #${MODAL_ID} .dd-nav-btn{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:9999px;background:rgba(255,255,255,.92);color:#0f172a;border:2px solid #84cc16;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(15,23,42,.2);z-index:3}
+            #${MODAL_ID} .dd-nav-btn.prev{left:10px}
+            #${MODAL_ID} .dd-nav-btn.next{right:10px}
+            #${MODAL_ID} .dd-nav-btn:active{transform:translateY(-50%) scale(.94);background:#ecfccb}
             #${MODAL_ID} .dd-thumbs{display:flex;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;padding:4px 2px 6px;flex:0 0 auto;min-height:74px;position:relative;z-index:2;-webkit-overflow-scrolling:touch}
             #${MODAL_ID} .dd-thumb{display:block;width:64px;height:64px;object-fit:cover;object-position:top;border-radius:12px;border:2px solid #cbd5e1;cursor:pointer;flex:0 0 64px;background:#fff}
             #${MODAL_ID} .dd-thumb.active{border-color:#65a30d;box-shadow:0 0 0 2px #a3e635}
@@ -349,6 +354,39 @@
         }
     }
 
+    function setActivePhotoIndex(nextIdx) {
+        const photos = currentState.photos || [];
+        if (!photos.length) return;
+        const total = photos.length;
+        const normalized = ((nextIdx % total) + total) % total;
+        currentState.activePhotoIdx = normalized;
+        renderBody(currentState.item, currentState.komentar, { preserveScroll: true });
+
+        const body = document.getElementById('dd-body');
+        const activeThumb = body?.querySelector(`[data-thumb-idx="${normalized}"]`);
+        if (activeThumb && typeof activeThumb.scrollIntoView === 'function') {
+            activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+    }
+
+    function bukaLightboxDariGaleri(src) {
+        const photos = currentState.photos || [];
+        const fullList = photos.map(p =>
+            typeof window.driveThumbUrl === 'function' ? window.driveThumbUrl(p, 'w1600') : p
+        );
+        const idx = Math.max(0, Math.min(currentState.activePhotoIdx || 0, Math.max(0, fullList.length - 1)));
+
+        if (fullList.length > 1 && typeof window.bukaLightbox === 'function' && window.bukaLightbox.length >= 2) {
+            window.bukaLightbox(fullList, idx, (newIdx) => {
+                setActivePhotoIndex(newIdx);
+            });
+            return;
+        }
+        if (typeof window.bukaLightbox === 'function') {
+            window.bukaLightbox(src);
+        }
+    }
+
     function renderBody(item, komentarList, opts = {}) {
         const body = document.getElementById('dd-body');
         if (!body) return;
@@ -367,7 +405,13 @@
         let html = '';
         if (activeThumb) {
             html += `<div class="dd-foto-wrap">`;
-            html += `<img id="dd-foto-utama" src="${esc(activeThumb)}" data-full="${esc(activeFull)}" class="dd-foto" onclick="if(typeof bukaLightbox==='function')bukaLightbox(this.dataset.full || this.src)">`;
+            html += `<div class="dd-foto-stage" id="dd-foto-stage">`;
+            html += `<img id="dd-foto-utama" src="${esc(activeThumb)}" data-full="${esc(activeFull)}" class="dd-foto">`;
+            if (photos.length > 1) {
+                html += `<button type="button" id="dd-btn-prev" class="dd-nav-btn prev" aria-label="Foto sebelumnya"><i class="fa-solid fa-chevron-left"></i></button>`;
+                html += `<button type="button" id="dd-btn-next" class="dd-nav-btn next" aria-label="Foto berikutnya"><i class="fa-solid fa-chevron-right"></i></button>`;
+            }
+            html += `</div>`;
             if (photos.length > 1) {
                 html += `<div class="dd-thumbs" aria-label="Daftar foto">`;
                 photos.forEach((p, i) => {
@@ -389,10 +433,71 @@
         `;
         body.innerHTML = html;
 
+        const stage = document.getElementById('dd-foto-stage');
+        const fotoUtama = document.getElementById('dd-foto-utama');
+        if (stage && fotoUtama) {
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let didSwipe = false;
+
+            stage.addEventListener('touchstart', (e) => {
+                const t = e.touches?.[0];
+                if (!t) return;
+                touchStartX = t.clientX;
+                touchStartY = t.clientY;
+                didSwipe = false;
+            }, { passive: true });
+
+            stage.addEventListener('touchmove', (e) => {
+                const t = e.touches?.[0];
+                if (!t) return;
+                const dx = t.clientX - touchStartX;
+                const dy = t.clientY - touchStartY;
+                if (photos.length > 1 && Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                    didSwipe = true;
+                }
+            }, { passive: true });
+
+            stage.addEventListener('touchend', (e) => {
+                const t = e.changedTouches?.[0];
+                if (!t) return;
+                const dx = t.clientX - touchStartX;
+                const dy = t.clientY - touchStartY;
+                if (photos.length > 1 && Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                    didSwipe = true;
+                    if (dx < 0) setActivePhotoIndex(idx + 1);
+                    else setActivePhotoIndex(idx - 1);
+                }
+            }, { passive: true });
+
+            fotoUtama.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (didSwipe) {
+                    didSwipe = false;
+                    return;
+                }
+                bukaLightboxDariGaleri(fotoUtama.dataset.full || fotoUtama.src);
+            });
+        }
+
+        const btnPrev = document.getElementById('dd-btn-prev');
+        const btnNext = document.getElementById('dd-btn-next');
+        if (btnPrev) {
+            btnPrev.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setActivePhotoIndex(idx - 1);
+            });
+        }
+        if (btnNext) {
+            btnNext.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setActivePhotoIndex(idx + 1);
+            });
+        }
+
         body.querySelectorAll('[data-thumb-idx]').forEach(thumbEl => {
             thumbEl.addEventListener('click', () => {
-                currentState.activePhotoIdx = Number(thumbEl.dataset.thumbIdx || 0);
-                renderBody(currentState.item, currentState.komentar, { preserveScroll: true });
+                setActivePhotoIndex(Number(thumbEl.dataset.thumbIdx || 0));
             });
         });
 
