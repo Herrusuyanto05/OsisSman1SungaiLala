@@ -737,6 +737,7 @@ function setSlotFoto(imgId, placeholderOrIconId, srcOrDriveId, isLogo = false) {
 function setProfilUserPhoto(user) {
     const img = document.getElementById('img-profil-user');
     const icon = document.getElementById('icon-profil-user');
+    const btnHapus = document.getElementById('btn-hapus-foto-profil');
     if (!img) return;
 
     const rawFoto = user?.foto_profil || user?.foto || user?.foto_url || '';
@@ -747,6 +748,7 @@ function setProfilUserPhoto(user) {
         img.classList.add('hidden');
         img.removeAttribute('src');
         if (icon) icon.classList.remove('hidden');
+        if (btnHapus) btnHapus.classList.add('hidden');
         return;
     }
 
@@ -756,11 +758,13 @@ function setProfilUserPhoto(user) {
         img.classList.add('hidden');
         img.removeAttribute('src');
         if (icon) icon.classList.remove('hidden');
+        if (btnHapus) btnHapus.classList.add('hidden');
     };
     img.src = `${thumb}${cacheBust}`;
     img.dataset.fullSrc = full;
     img.classList.remove('hidden');
     if (icon) icon.classList.add('hidden');
+    if (btnHapus) btnHapus.classList.remove('hidden');
 }
 
 function renderKontakOsis(data = {}) {
@@ -1148,6 +1152,74 @@ async function uploadFotoKeDriveViaAppsScript(file, folderType = 'galeri', extra
     };
 }
 
+function bukaMenuFotoProfil() {
+    const menu = document.getElementById('menu-foto-profil');
+    if (!menu) return;
+    const btnHapus = document.getElementById('btn-hapus-foto-profil');
+    const user = PortalState.user;
+    const hasFoto = Boolean(user?.foto_profil || user?.foto || user?.foto_url);
+    if (btnHapus) btnHapus.classList.toggle('hidden', !hasFoto);
+    menu.classList.toggle('hidden');
+}
+
+function tutupMenuFotoProfil() {
+    const menu = document.getElementById('menu-foto-profil');
+    if (menu) menu.classList.add('hidden');
+}
+
+window.bukaMenuFotoProfil = bukaMenuFotoProfil;
+window.tutupMenuFotoProfil = tutupMenuFotoProfil;
+
+async function hapusFotoProfil() {
+    const user = PortalState.user;
+    if (!user) {
+        alert('Silakan login terlebih dahulu.');
+        return;
+    }
+
+    const ok = confirm('Hapus foto profil ini?');
+    if (!ok) return;
+
+    try {
+        const updatedUser = {
+            ...user,
+            foto_profil: '',
+            foto_updated_at: Date.now()
+        };
+
+        localStorage.setItem('user_login', JSON.stringify(updatedUser));
+        if (user.nisn) {
+            localStorage.removeItem(`osis_foto_profil_${user.nisn}`);
+        }
+        PortalState.user = updatedUser;
+        setProfilUserPhoto(updatedUser);
+
+        if (user.nisn) {
+            try {
+                await sbRequest(
+                    'akun_osis',
+                    `?nisn=eq.${encodeURIComponent(user.nisn)}`,
+                    {
+                        method: 'PATCH',
+                        headers: { Prefer: 'return=minimal' },
+                        body: JSON.stringify({ foto_profil: null })
+                    }
+                );
+            } catch (dbErr) {
+                console.warn('PATCH hapus foto_profil gagal:', dbErr);
+                window.tampilNotif?.('Foto dihapus di perangkat, tapi gagal update DB akun.', 'error');
+                return;
+            }
+        }
+
+        window.tampilNotif?.('Foto profil berhasil dihapus.', 'ok');
+    } catch (err) {
+        alert(`Gagal hapus foto profil: ${err.message}`);
+    }
+}
+
+window.hapusFotoProfil = hapusFotoProfil;
+
 async function gantiFotoProfil() {
     const user = PortalState.user;
     if (!user) {
@@ -1278,6 +1350,13 @@ window.bukaLightbox = bukaLightbox;
 window.tutupLightbox = tutupLightbox;
 
 document.addEventListener('click', (e) => {
+    const menu = document.getElementById('menu-foto-profil');
+    if (menu && !menu.classList.contains('hidden')) {
+        if (!e.target.closest('#menu-foto-profil') && !e.target.closest('#btn-menu-foto-profil')) {
+            tutupMenuFotoProfil();
+        }
+    }
+
     const img = e.target.closest('img');
     if (!img) return;
     if (img.closest('#imgLightboxModal') || img.closest('#osisGlobalLightboxModal')) return;
@@ -1293,7 +1372,10 @@ document.addEventListener('click', (e) => {
 }, true);
 
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') tutupLightbox();
+    if (e.key === 'Escape') {
+        tutupMenuFotoProfil();
+        tutupLightbox();
+    }
 });
 
 async function bukaFormAspirasi() {
