@@ -8,6 +8,9 @@
     const LIGHTBOX_ID = 'osisGlobalLightboxModal';
     const DAUN_BG = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='%23a3e635' fill-opacity='0.28'%3E%3Cpath d='M8 12c6-6 14-5 17 2-6 6-14 5-17-2z'/%3E%3Cpath d='M46 10c-3 8-11 12-18 9 3-8 11-12 18-9z'/%3E%3Cpath d='M12 44c2-8 10-13 17-10-2 8-10 13-17 10z'/%3E%3Cpath d='M48 43c-7 3-15-1-18-8 7-3 15 1 18 8z'/%3E%3Ccircle cx='28' cy='28' r='2.2'/%3E%3C/g%3E%3C/svg%3E\")";
 
+    let serverAnchorMs = null;
+    let serverSynced = false;
+
     let currentState = {
         tipe: 'pengumuman',
         id: '',
@@ -37,13 +40,16 @@
             #${MODAL_ID} .dd-thumbs{display:flex;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;padding:4px 2px 6px;flex:0 0 auto;min-height:74px;position:relative;z-index:2;-webkit-overflow-scrolling:touch}
             #${MODAL_ID} .dd-thumb{display:block;width:64px;height:64px;object-fit:cover;object-position:top;border-radius:12px;border:2px solid #cbd5e1;cursor:pointer;flex:0 0 64px;background:#fff}
             #${MODAL_ID} .dd-thumb.active{border-color:#65a30d;box-shadow:0 0 0 2px #a3e635}
-            #${MODAL_ID} .dd-konten-box{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:14px;padding:12px;flex:0 0 auto}
+            #${MODAL_ID} .dd-konten-box{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:14px;padding:12px;flex:0 0 auto;font-size:11px;line-height:1.45;color:#000000;white-space:pre-line}
+            #${MODAL_ID} .dd-post-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px}
+            #${MODAL_ID} .dd-post-nama{font-size:7px;line-height:1.2;font-weight:700;color:#1d4ed8}
+            #${MODAL_ID} .dd-post-waktu{font-size:7px;line-height:1.2;font-weight:600;color:#64748b;flex-shrink:0;white-space:nowrap}
             #${MODAL_ID} .dd-toggle-komen{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.96);border:1.5px solid #84cc16;border-radius:14px;padding:11px 14px;font-size:12px;font-weight:900;color:#172554;cursor:pointer;transition:background .15s ease}
             #${MODAL_ID} .dd-toggle-komen:hover,#${MODAL_ID} .dd-toggle-komen:active{background:#ecfccb}
             #${MODAL_ID} .dd-komentar-item,#${KOMENTAR_MODAL_ID} .dd-komentar-item{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:12px;padding:8px 11px;flex:0 0 auto}
-            #${MODAL_ID} .dd-komentar-meta,#${KOMENTAR_MODAL_ID} .dd-komentar-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9.5px;line-height:1.2;font-weight:700;color:#1e3a8a;margin-bottom:3px}
-            #${MODAL_ID} .dd-komentar-tgl,#${KOMENTAR_MODAL_ID} .dd-komentar-tgl{color:#64748b;font-weight:600;flex-shrink:0;white-space:nowrap}
-            #${MODAL_ID} .dd-komentar-isi,#${KOMENTAR_MODAL_ID} .dd-komentar-isi{font-size:12px;line-height:1.35;color:#1e293b;white-space:pre-line}
+            #${MODAL_ID} .dd-komentar-meta,#${KOMENTAR_MODAL_ID} .dd-komentar-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:7px;line-height:1.2;font-weight:700;color:#1d4ed8;margin-bottom:3px}
+            #${MODAL_ID} .dd-komentar-tgl,#${KOMENTAR_MODAL_ID} .dd-komentar-tgl{font-size:7px;color:#64748b;font-weight:600;flex-shrink:0;white-space:nowrap}
+            #${MODAL_ID} .dd-komentar-isi,#${KOMENTAR_MODAL_ID} .dd-komentar-isi{font-size:11px;line-height:1.35;color:#000000;white-space:pre-line}
             #${MODAL_ID} .dd-footer,#${KOMENTAR_MODAL_ID} .dd-footer{display:flex;gap:8px;align-items:center;border-top:2px solid #84cc16;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
             #${MODAL_ID} .dd-footer.hidden,#${KOMENTAR_MODAL_ID} .dd-footer.hidden{display:none}
             #${MODAL_ID} .dd-input,#${KOMENTAR_MODAL_ID} .dd-input{flex:1 1 auto;min-width:0;border:1.5px solid #84cc16;border-radius:14px;padding:10px 13px;font-size:13px;background:#fff}
@@ -54,6 +60,65 @@
             #${LIGHTBOX_ID} .lb-close{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;width:40px;height:40px;border-radius:9999px;background:#fff;color:#0f172a;border:2px solid #84cc16;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;cursor:pointer;z-index:10051}
         `;
         document.head.appendChild(style);
+    }
+
+    async function syncServerTime(force = false) {
+        if (serverSynced && !force && serverAnchorMs !== null) return serverAnchorMs;
+        try {
+            const url = (typeof PORTAL_CONFIG !== 'undefined' && PORTAL_CONFIG.supabaseUrl)
+                ? `${PORTAL_CONFIG.supabaseUrl}/rest/v1/`
+                : window.location.origin;
+            const headers = (typeof PORTAL_CONFIG !== 'undefined' && PORTAL_CONFIG.supabaseKey)
+                ? { apikey: PORTAL_CONFIG.supabaseKey }
+                : {};
+            const res = await fetch(url, { method: 'HEAD', headers, cache: 'no-store' });
+            const dateHeader = res.headers.get('Date') || res.headers.get('date');
+            if (dateHeader) {
+                const parsed = Date.parse(dateHeader);
+                if (!Number.isNaN(parsed)) {
+                    serverAnchorMs = parsed;
+                    serverSynced = true;
+                    window.__osisServerNowMs = parsed;
+                    return serverAnchorMs;
+                }
+            }
+        } catch (_) {}
+        return serverAnchorMs;
+    }
+
+    function parseTimestampWIB(raw) {
+        if (!raw) return NaN;
+        if (typeof raw === 'number') return raw;
+        let s = String(raw).trim();
+        if (!s) return NaN;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+            s += 'T00:00:00+07:00';
+        } else if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) {
+            s = s.replace(' ', 'T') + '+07:00';
+        }
+        return Date.parse(s);
+    }
+
+    function formatWaktuRelatif(raw) {
+        const targetMs = parseTimestampWIB(raw);
+        if (Number.isNaN(targetMs)) return '';
+        if (serverAnchorMs === null) {
+            return String(raw || '').slice(0, 10);
+        }
+        const diffSec = Math.floor((serverAnchorMs - targetMs) / 1000);
+        if (diffSec < 60) return 'now';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin} menit`;
+        const diffJam = Math.floor(diffMin / 60);
+        if (diffJam < 24) return `${diffJam} jam`;
+        const diffHari = Math.floor(diffJam / 24);
+        if (diffHari < 7) return `${diffHari} hari`;
+        const diffMinggu = Math.floor(diffHari / 7);
+        if (diffHari < 30) return `${diffMinggu} minggu`;
+        const diffBulan = Math.floor(diffHari / 30);
+        if (diffHari < 365) return `${diffBulan} bulan`;
+        const diffTahun = Math.floor(diffHari / 365);
+        return `${diffTahun} tahun`;
     }
 
     function ensureLightbox() {
@@ -242,12 +307,13 @@
             html += `<div class="dd-komentar-item text-xs text-slate-500 italic text-center my-auto">Belum ada komentar.</div>`;
         } else {
             html += komentarList.map(k => {
-                const roleLabel = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${esc(k.role_pengirim)}` : '';
+                const nama = k.nama_pengirim || 'Pengguna';
+                const waktu = formatWaktuRelatif(k.created_at || k.tanggal);
                 return `
                     <div class="dd-komentar-item">
                         <div class="dd-komentar-meta">
-                            <span class="truncate">${esc(k.nama_pengirim || 'Pengguna')}${roleLabel}</span>
-                            <span class="dd-komentar-tgl">${esc(String(k.created_at || '').slice(0, 10))}</span>
+                            <span class="truncate">${esc(nama)}</span>
+                            <span class="dd-komentar-tgl">${esc(waktu)}</span>
                         </div>
                         <p class="dd-komentar-isi">${esc(k.isi || '')}</p>
                     </div>
@@ -274,7 +340,10 @@
             window.portalHistoryOpenOverlay('komentar-modal');
         }
 
-        const komentar = await fetchKomentar(currentState.tipe, currentState.id);
+        const [, komentar] = await Promise.all([
+            syncServerTime(true),
+            fetchKomentar(currentState.tipe, currentState.id)
+        ]);
         currentState.komentar = komentar;
         renderKomentarModalBody(komentar, { scrollToBottom: opts.scrollToBottom !== false });
         renderBody(currentState.item, komentar, { preserveScroll: true });
@@ -300,7 +369,8 @@
         const activeFull = typeof window.driveThumbUrl === 'function' ? window.driveThumbUrl(activeRaw, 'w1600') : activeRaw;
 
         const isi = item.isi || item.deskripsi || item.caption || '';
-        const tgl = String(item.tanggal || item.created_at || '').slice(0, 10);
+        const nama = item.anonim ? 'ANONIM' : (item.nama || 'ADMIN OSIS');
+        const waktu = formatWaktuRelatif(item.created_at || item.tanggal);
 
         let html = '';
         if (activeThumb) {
@@ -317,8 +387,8 @@
             html += `</div>`;
         }
 
-        if (isi) html += `<div class="dd-konten-box text-xs text-slate-800 whitespace-pre-line">${esc(isi)}</div>`;
-        html += `<div class="flex justify-between text-[11px] font-bold text-slate-700 px-1"><span>${esc(item.anonim ? 'ANONIM' : (item.nama || 'ADMIN OSIS'))}</span><span>${esc(tgl)}</span></div>`;
+        if (isi) html += `<div class="dd-konten-box">${esc(isi)}</div>`;
+        html += `<div class="dd-post-meta"><span class="dd-post-nama">${esc(nama)}</span><span class="dd-post-waktu">${esc(waktu)}</span></div>`;
         html += `
             <button type="button" id="dd-btn-lihat-komentar" class="dd-toggle-komen">
                 <span><i class="fa-regular fa-comments mr-1.5"></i>Lihat komentar (${komentarList.length})</span>
@@ -369,7 +439,10 @@
         modal.classList.add('active');
         if (typeof window.portalHistoryOpenOverlay === 'function') window.portalHistoryOpenOverlay('diskusi');
 
-        const komentar = await fetchKomentar(currentState.tipe, currentState.id);
+        const [, komentar] = await Promise.all([
+            syncServerTime(false),
+            fetchKomentar(currentState.tipe, currentState.id)
+        ]);
         currentState.komentar = komentar;
         renderBody(currentState.item, komentar, { preserveScroll: false });
     }
@@ -409,7 +482,10 @@
                 }])
             });
             input.value = '';
-            const komentar = await fetchKomentar(currentState.tipe, currentState.id);
+            const [, komentar] = await Promise.all([
+                syncServerTime(true),
+                fetchKomentar(currentState.tipe, currentState.id)
+            ]);
             currentState.komentar = komentar;
             renderBody(currentState.item, komentar, { preserveScroll: true });
             if (document.getElementById(KOMENTAR_MODAL_ID)?.classList.contains('active')) {
