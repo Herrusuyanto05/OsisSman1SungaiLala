@@ -4,36 +4,50 @@
 (function () {
     const STYLE_ID = 'osis-diskusi-detail-style';
     const MODAL_ID = 'osisDiskusiDetailModal';
+    const KOMENTAR_MODAL_ID = 'osisKomentarModal';
     const LIGHTBOX_ID = 'osisGlobalLightboxModal';
     const DAUN_BG = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='%23a3e635' fill-opacity='0.28'%3E%3Cpath d='M8 12c6-6 14-5 17 2-6 6-14 5-17-2z'/%3E%3Cpath d='M46 10c-3 8-11 12-18 9 3-8 11-12 18-9z'/%3E%3Cpath d='M12 44c2-8 10-13 17-10-2 8-10 13-17 10z'/%3E%3Cpath d='M48 43c-7 3-15-1-18-8 7-3 15 1 18 8z'/%3E%3Ccircle cx='28' cy='28' r='2.2'/%3E%3C/g%3E%3C/svg%3E\")";
 
-    let currentState = { tipe: 'pengumuman', id: '', item: null, photos: [], activePhotoIdx: 0, loading: false };
+    let currentState = {
+        tipe: 'pengumuman',
+        id: '',
+        item: null,
+        photos: [],
+        activePhotoIdx: 0,
+        loading: false,
+        allowReply: true,
+        komentar: []
+    };
 
     function injectStyles() {
         if (document.getElementById(STYLE_ID)) return;
         const style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = `
-            #${MODAL_ID}{position:fixed;inset:0;width:100vw;height:100dvh;z-index:9998;display:none;align-items:stretch;justify-content:center;background:#f7fee7}
-            #${MODAL_ID}.active{display:flex}
-            #${MODAL_ID} .dd-sheet{width:100%;height:100%;max-width:none;max-height:none;background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;border-radius:0;border:none;display:flex;flex-direction:column;overflow:hidden}
-            #${MODAL_ID} .dd-header,#${MODAL_ID} .dd-footer{background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;padding:12px 16px;border-color:#84cc16;flex:0 0 auto}
-            #${MODAL_ID} .dd-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #84cc16;padding-top:calc(12px + env(safe-area-inset-top))}
-            #${MODAL_ID} .dd-body{padding:14px 16px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;-webkit-overflow-scrolling:touch}
+            #${MODAL_ID},#${KOMENTAR_MODAL_ID}{position:fixed;inset:0;width:100vw;height:100dvh;display:none;align-items:stretch;justify-content:center;background:#f7fee7}
+            #${MODAL_ID}{z-index:9998}
+            #${KOMENTAR_MODAL_ID}{z-index:10010}
+            #${MODAL_ID}.active,#${KOMENTAR_MODAL_ID}.active{display:flex}
+            #${MODAL_ID} .dd-sheet,#${KOMENTAR_MODAL_ID} .dd-sheet{width:100%;height:100%;max-width:none;max-height:none;background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;border-radius:0;border:none;display:flex;flex-direction:column;overflow:hidden}
+            #${MODAL_ID} .dd-header,#${MODAL_ID} .dd-footer,#${KOMENTAR_MODAL_ID} .dd-header,#${KOMENTAR_MODAL_ID} .dd-footer{background-color:#f7fee7;background-image:${DAUN_BG};background-size:56px 56px;padding:12px 16px;border-color:#84cc16;flex:0 0 auto}
+            #${MODAL_ID} .dd-header,#${KOMENTAR_MODAL_ID} .dd-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #84cc16;padding-top:calc(12px + env(safe-area-inset-top))}
+            #${MODAL_ID} .dd-body,#${KOMENTAR_MODAL_ID} .dd-body{padding:14px 16px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;-webkit-overflow-scrolling:touch}
             #${MODAL_ID} .dd-foto-wrap{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
             #${MODAL_ID} .dd-foto{display:block;width:100%;max-height:320px;object-fit:cover;object-position:top;border-radius:16px;border:2px solid #84cc16;cursor:zoom-in;background:#eff6ff}
             #${MODAL_ID} .dd-thumbs{display:flex;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;padding:4px 2px 6px;flex:0 0 auto;min-height:74px;position:relative;z-index:2;-webkit-overflow-scrolling:touch}
             #${MODAL_ID} .dd-thumb{display:block;width:64px;height:64px;object-fit:cover;object-position:top;border-radius:12px;border:2px solid #cbd5e1;cursor:pointer;flex:0 0 64px;background:#fff}
             #${MODAL_ID} .dd-thumb.active{border-color:#65a30d;box-shadow:0 0 0 2px #a3e635}
             #${MODAL_ID} .dd-konten-box{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:14px;padding:12px;flex:0 0 auto}
-            #${MODAL_ID} .dd-komentar-item{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:12px;padding:8px 11px;flex:0 0 auto}
-            #${MODAL_ID} .dd-komentar-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9.5px;line-height:1.2;font-weight:700;color:#1e3a8a;margin-bottom:3px}
-            #${MODAL_ID} .dd-komentar-tgl{color:#64748b;font-weight:600;flex-shrink:0;white-space:nowrap}
-            #${MODAL_ID} .dd-komentar-isi{font-size:12px;line-height:1.35;color:#1e293b;white-space:pre-line}
-            #${MODAL_ID} .dd-footer{display:flex;gap:8px;align-items:center;border-top:2px solid #84cc16;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-            #${MODAL_ID} .dd-footer.hidden{display:none}
-            #${MODAL_ID} .dd-input{flex:1 1 auto;min-width:0;border:1.5px solid #84cc16;border-radius:14px;padding:10px 13px;font-size:13px;background:#fff}
-            #${MODAL_ID} .dd-btn-kirim{background:#a3e635;color:#172554;border:1.5px solid #84cc16;font-weight:900;font-size:12px;padding:10px 16px;border-radius:14px;cursor:pointer}
+            #${MODAL_ID} .dd-toggle-komen{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.96);border:1.5px solid #84cc16;border-radius:14px;padding:11px 14px;font-size:12px;font-weight:900;color:#172554;cursor:pointer;transition:background .15s ease}
+            #${MODAL_ID} .dd-toggle-komen:hover,#${MODAL_ID} .dd-toggle-komen:active{background:#ecfccb}
+            #${MODAL_ID} .dd-komentar-item,#${KOMENTAR_MODAL_ID} .dd-komentar-item{background:rgba(255,255,255,.95);border:1.5px solid #84cc16;border-radius:12px;padding:8px 11px;flex:0 0 auto}
+            #${MODAL_ID} .dd-komentar-meta,#${KOMENTAR_MODAL_ID} .dd-komentar-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9.5px;line-height:1.2;font-weight:700;color:#1e3a8a;margin-bottom:3px}
+            #${MODAL_ID} .dd-komentar-tgl,#${KOMENTAR_MODAL_ID} .dd-komentar-tgl{color:#64748b;font-weight:600;flex-shrink:0;white-space:nowrap}
+            #${MODAL_ID} .dd-komentar-isi,#${KOMENTAR_MODAL_ID} .dd-komentar-isi{font-size:12px;line-height:1.35;color:#1e293b;white-space:pre-line}
+            #${MODAL_ID} .dd-footer,#${KOMENTAR_MODAL_ID} .dd-footer{display:flex;gap:8px;align-items:center;border-top:2px solid #84cc16;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+            #${MODAL_ID} .dd-footer.hidden,#${KOMENTAR_MODAL_ID} .dd-footer.hidden{display:none}
+            #${MODAL_ID} .dd-input,#${KOMENTAR_MODAL_ID} .dd-input{flex:1 1 auto;min-width:0;border:1.5px solid #84cc16;border-radius:14px;padding:10px 13px;font-size:13px;background:#fff}
+            #${MODAL_ID} .dd-btn-kirim,#${KOMENTAR_MODAL_ID} .dd-btn-kirim{background:#a3e635;color:#172554;border:1.5px solid #84cc16;font-weight:900;font-size:12px;padding:10px 16px;border-radius:14px;cursor:pointer}
             #${LIGHTBOX_ID}{position:fixed;inset:0;width:100vw;height:100dvh;z-index:10050;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.92);padding:16px}
             #${LIGHTBOX_ID}.active{display:flex}
             #${LIGHTBOX_ID} .lb-img{max-width:100%;max-height:90dvh;object-fit:contain;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
@@ -144,14 +158,45 @@
                     </button>
                 </div>
                 <div id="dd-body" class="dd-body"></div>
-                <form id="dd-form-komentar" class="dd-footer">
+                <form id="dd-form-komentar" class="dd-footer" data-komen-form="detail">
                     <input type="text" id="dd-input-komentar" class="dd-input" placeholder="Tulis balasan atau komentar..." autocomplete="off">
                     <button type="submit" id="dd-btn-kirim" class="dd-btn-kirim">Balas</button>
                 </form>
             </div>
         `;
         modal.querySelector('#dd-btn-tutup').addEventListener('click', () => closeDiskusiDetail(false));
-        modal.querySelector('#dd-form-komentar').addEventListener('submit', handleKirimKomentar);
+        modal.querySelector('#dd-form-komentar').addEventListener('submit', (e) => handleKirimKomentar(e, 'detail'));
+        document.body.appendChild(modal);
+        return modal;
+    }
+
+    function ensureKomentarModal() {
+        injectStyles();
+        let modal = document.getElementById(KOMENTAR_MODAL_ID);
+        if (modal) return modal;
+
+        modal = document.createElement('div');
+        modal.id = KOMENTAR_MODAL_ID;
+        modal.innerHTML = `
+            <div class="dd-sheet" onclick="event.stopPropagation()">
+                <div class="dd-header">
+                    <div class="min-w-0">
+                        <span id="dk-badge" class="inline-block bg-white text-lime-800 border border-stabiloBorder text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">KOMENTAR</span>
+                        <h3 id="dk-judul" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 truncate">Komentar</h3>
+                    </div>
+                    <button type="button" id="dk-btn-tutup" class="w-9 h-9 rounded-full bg-white text-slate-700 border border-stabiloBorder flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="dk-body" class="dd-body"></div>
+                <form id="dk-form-komentar" class="dd-footer" data-komen-form="modal">
+                    <input type="text" id="dk-input-komentar" class="dd-input" placeholder="Tulis balasan atau komentar..." autocomplete="off">
+                    <button type="submit" id="dk-btn-kirim" class="dd-btn-kirim">Balas</button>
+                </form>
+            </div>
+        `;
+        modal.querySelector('#dk-btn-tutup').addEventListener('click', () => closeKomentarModal(false));
+        modal.querySelector('#dk-form-komentar').addEventListener('submit', (e) => handleKirimKomentar(e, 'modal'));
         document.body.appendChild(modal);
         return modal;
     }
@@ -178,17 +223,75 @@
         return [];
     }
 
-    function scrollBodyToBottom() {
-        const body = document.getElementById('dd-body');
-        if (!body) return;
+    function scrollElementToBottom(el) {
+        if (!el) return;
         requestAnimationFrame(() => {
-            body.scrollTop = body.scrollHeight;
+            el.scrollTop = el.scrollHeight;
+            requestAnimationFrame(() => {
+                el.scrollTop = el.scrollHeight;
+            });
         });
+    }
+
+    function renderKomentarModalBody(komentarList, opts = {}) {
+        const body = document.getElementById('dk-body');
+        if (!body) return;
+
+        let html = `<div class="text-[11px] font-black text-slate-700 px-1">Semua Komentar (${komentarList.length}) — scroll ke atas untuk komentar awal</div>`;
+        if (!komentarList.length) {
+            html += `<div class="dd-komentar-item text-xs text-slate-500 italic text-center my-auto">Belum ada komentar.</div>`;
+        } else {
+            html += komentarList.map(k => {
+                const roleLabel = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${esc(k.role_pengirim)}` : '';
+                return `
+                    <div class="dd-komentar-item">
+                        <div class="dd-komentar-meta">
+                            <span class="truncate">${esc(k.nama_pengirim || 'Pengguna')}${roleLabel}</span>
+                            <span class="dd-komentar-tgl">${esc(String(k.created_at || '').slice(0, 10))}</span>
+                        </div>
+                        <p class="dd-komentar-isi">${esc(k.isi || '')}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+        body.innerHTML = html;
+
+        if (opts.scrollToBottom !== false) {
+            scrollElementToBottom(body);
+        }
+    }
+
+    async function bukaModalKomentar(opts = {}) {
+        const modal = ensureKomentarModal();
+        document.getElementById('dk-badge').textContent =
+            currentState.tipe === 'galeri' ? 'KOMENTAR GALERI' : currentState.tipe === 'aspirasi' ? 'KOMENTAR ASPIRASI' : 'KOMENTAR PENGUMUMAN';
+        document.getElementById('dk-judul').textContent = currentState.item?.judul || 'Komentar';
+        document.getElementById('dk-form-komentar').classList.toggle('hidden', !currentState.allowReply);
+        document.getElementById('dk-body').innerHTML = `<div class="dd-komentar-item text-xs text-center">Memuat komentar...</div>`;
+
+        modal.classList.add('active');
+        if (typeof window.portalHistoryOpenOverlay === 'function') {
+            window.portalHistoryOpenOverlay('komentar-modal');
+        }
+
+        const komentar = await fetchKomentar(currentState.tipe, currentState.id);
+        currentState.komentar = komentar;
+        renderKomentarModalBody(komentar, { scrollToBottom: opts.scrollToBottom !== false });
+        renderBody(currentState.item, komentar, { preserveScroll: true });
+    }
+
+    function closeKomentarModal(fromPopState = false) {
+        const modal = document.getElementById(KOMENTAR_MODAL_ID);
+        if (modal) modal.classList.remove('active');
+        if (typeof window.portalHistoryCloseOverlay === 'function') {
+            window.portalHistoryCloseOverlay('komentar-modal', fromPopState);
+        }
     }
 
     function renderBody(item, komentarList, opts = {}) {
         const body = document.getElementById('dd-body');
         if (!body) return;
+        const prevScroll = body.scrollTop;
 
         const photos = currentState.photos || [];
         const idx = Math.max(0, Math.min(currentState.activePhotoIdx || 0, Math.max(0, photos.length - 1)));
@@ -216,35 +319,29 @@
 
         if (isi) html += `<div class="dd-konten-box text-xs text-slate-800 whitespace-pre-line">${esc(isi)}</div>`;
         html += `<div class="flex justify-between text-[11px] font-bold text-slate-700 px-1"><span>${esc(item.anonim ? 'ANONIM' : (item.nama || 'ADMIN OSIS'))}</span><span>${esc(tgl)}</span></div>`;
-        html += `<div class="space-y-1.5"><h4 class="text-xs font-black text-slate-900 px-1">Komentar (${komentarList.length})</h4>`;
-
-        if (!komentarList.length) {
-            html += `<div class="dd-komentar-item text-xs text-slate-500 italic text-center">Belum ada komentar.</div>`;
-        } else {
-            html += komentarList.map(k => {
-                const roleLabel = k.role_pengirim && k.role_pengirim !== 'HIDDEN' ? ` • ${esc(k.role_pengirim)}` : '';
-                return `
-                    <div class="dd-komentar-item">
-                        <div class="dd-komentar-meta">
-                            <span class="truncate">${esc(k.nama_pengirim || 'Pengguna')}${roleLabel}</span>
-                            <span class="dd-komentar-tgl">${esc(String(k.created_at || '').slice(0, 10))}</span>
-                        </div>
-                        <p class="dd-komentar-isi">${esc(k.isi || '')}</p>
-                    </div>
-                `;
-            }).join('');
-        }
-        html += `</div>`;
+        html += `
+            <button type="button" id="dd-btn-lihat-komentar" class="dd-toggle-komen">
+                <span><i class="fa-regular fa-comments mr-1.5"></i>Lihat komentar (${komentarList.length})</span>
+                <span class="text-[11px] text-lime-800">Buka <i class="fa-solid fa-up-right-from-square ml-1"></i></span>
+            </button>
+        `;
         body.innerHTML = html;
 
         body.querySelectorAll('[data-thumb-idx]').forEach(thumbEl => {
             thumbEl.addEventListener('click', () => {
                 currentState.activePhotoIdx = Number(thumbEl.dataset.thumbIdx || 0);
-                renderBody(currentState.item, komentarList, { scrollToBottom: false });
+                renderBody(currentState.item, currentState.komentar, { preserveScroll: true });
             });
         });
 
-        if (opts.scrollToBottom) scrollBodyToBottom();
+        const btnLihat = document.getElementById('dd-btn-lihat-komentar');
+        if (btnLihat) {
+            btnLihat.addEventListener('click', () => bukaModalKomentar({ scrollToBottom: true }));
+        }
+
+        if (opts.preserveScroll) {
+            body.scrollTop = prevScroll;
+        }
     }
 
     async function bukaModalDiskusi(tipe, id, itemData, opts = {}) {
@@ -253,7 +350,16 @@
         const allowReply = opts.allowReply !== undefined ? opts.allowReply : normTipe !== 'aspirasi';
         const photos = extractPhotos(itemData || {});
 
-        currentState = { tipe: normTipe, id: String(id || ''), item: itemData || {}, photos, activePhotoIdx: 0, loading: false };
+        currentState = {
+            tipe: normTipe,
+            id: String(id || ''),
+            item: itemData || {},
+            photos,
+            activePhotoIdx: 0,
+            loading: false,
+            allowReply,
+            komentar: []
+        };
         document.getElementById('dd-badge').textContent =
             normTipe === 'galeri' ? 'GALERI OSIS' : normTipe === 'aspirasi' ? 'ASPIRASI OSIS' : 'PENGUMUMAN OSIS';
         document.getElementById('dd-judul').textContent = itemData?.judul || 'Detail';
@@ -264,20 +370,24 @@
         if (typeof window.portalHistoryOpenOverlay === 'function') window.portalHistoryOpenOverlay('diskusi');
 
         const komentar = await fetchKomentar(currentState.tipe, currentState.id);
-        renderBody(currentState.item, komentar, { scrollToBottom: true });
+        currentState.komentar = komentar;
+        renderBody(currentState.item, komentar, { preserveScroll: false });
     }
 
     function closeDiskusiDetail(fromPopState = false) {
+        closeKomentarModal(false);
         const modal = document.getElementById(MODAL_ID);
         if (modal) modal.classList.remove('active');
         if (typeof window.portalHistoryCloseOverlay === 'function') window.portalHistoryCloseOverlay('diskusi', fromPopState);
     }
 
-    async function handleKirimKomentar(e) {
+    async function handleKirimKomentar(e, source = 'detail') {
         e.preventDefault();
-        if (currentState.loading || currentState.tipe === 'aspirasi') return;
-        const input = document.getElementById('dd-input-komentar');
-        const btn = document.getElementById('dd-btn-kirim');
+        if (currentState.loading || !currentState.allowReply || currentState.tipe === 'aspirasi') return;
+
+        const isModalSource = source === 'modal';
+        const input = document.getElementById(isModalSource ? 'dk-input-komentar' : 'dd-input-komentar');
+        const btn = document.getElementById(isModalSource ? 'dk-btn-kirim' : 'dd-btn-kirim');
         const teks = (input?.value || '').trim();
         if (!teks) return;
 
@@ -300,7 +410,11 @@
             });
             input.value = '';
             const komentar = await fetchKomentar(currentState.tipe, currentState.id);
-            renderBody(currentState.item, komentar, { scrollToBottom: true });
+            currentState.komentar = komentar;
+            renderBody(currentState.item, komentar, { preserveScroll: true });
+            if (document.getElementById(KOMENTAR_MODAL_ID)?.classList.contains('active')) {
+                renderKomentarModalBody(komentar, { scrollToBottom: true });
+            }
             window.tampilNotif?.('Balasan terkirim.', 'ok');
         } catch (err) {
             window.tampilNotif?.('Gagal mengirim balasan: ' + (err.message || err), 'error');
