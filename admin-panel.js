@@ -1092,20 +1092,92 @@
         `);
     }
 
-    // 6. KELOLA AKUN & ROLE ADMIN (support mode onlyAdd untuk Tambah Anggota)
+    // 6. KELOLA AKUN & ROLE ADMIN (support mode onlyAdd untuk Tambah + Cari/Edit/Hapus Anggota)
     async function openAkunRoleModal(options = {}) {
         if (!isAdmin()) return notify('Khusus Admin.', true);
         const onlyAdd = !!options.onlyAdd;
 
         if (onlyAdd) {
+            const rows = await sbRequest('akun_osis', '?select=id,nisn,nama,kelas,password&order=nama.asc&limit=1000').catch(() => []);
+            const allRows = Array.isArray(rows) ? rows : [];
+
+            function openEditAnggotaModal(user) {
+                openAdminModal('Edit Data Anggota', `
+                    <form id="formEditAnggota" class="p-3 rounded-xl bg-white border border-blue-200 space-y-2.5">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 block mb-1">Nama</label>
+                            <input name="nama" required value="${escapeHtml(user.nama || '')}" placeholder="Nama" class="w-full p-2 border rounded-lg bg-white font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 block mb-1">Kelas</label>
+                            <input name="kelas" value="${escapeHtml(user.kelas || '')}" placeholder="Kelas" class="w-full p-2 border rounded-lg bg-white">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 block mb-1">NISN / ID</label>
+                            <input name="nisn" required value="${escapeHtml(user.nisn || '')}" placeholder="NISN/ID" class="w-full p-2 border rounded-lg bg-white">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 block mb-1">Password</label>
+                            <input name="password" required value="${escapeHtml(user.password || '')}" placeholder="Password" class="w-full p-2 border rounded-lg bg-white">
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" id="btnBatalEditAnggota" class="flex-1 py-2 rounded-xl border font-bold bg-slate-50">Batal</button>
+                            <button type="submit" class="flex-1 py-2 rounded-xl bg-stabilo text-blue-950 font-black">Simpan</button>
+                        </div>
+                    </form>
+                `);
+
+                document.getElementById('btnBatalEditAnggota').addEventListener('click', () => {
+                    openAkunRoleModal({ onlyAdd: true });
+                });
+
+                document.getElementById('formEditAnggota').addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const fd = new FormData(ev.target);
+                    const payload = {
+                        nama: String(fd.get('nama') || '').trim(),
+                        kelas: String(fd.get('kelas') || '').trim(),
+                        nisn: String(fd.get('nisn') || '').trim().toUpperCase(),
+                        password: String(fd.get('password') || '').trim()
+                    };
+                    if (!payload.nama || !payload.nisn || !payload.password) {
+                        return notify('Nama, NISN, dan Password wajib diisi.', true);
+                    }
+                    try {
+                        await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(user.id)}`, {
+                            method: 'PATCH',
+                            headers: { Prefer: 'return=representation' },
+                            body: JSON.stringify(payload)
+                        });
+                        notify('Data anggota diperbarui.');
+                        openAkunRoleModal({ onlyAdd: true });
+                    } catch (err) {
+                        notify(err.message, true);
+                    }
+                });
+            }
+
             openAdminModal('Tambah Anggota / Peserta Login', `
-                <form id="formAkunBaru" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input name="nisn" required placeholder="NISN/ID" class="p-2 border rounded-lg bg-white">
-                    <input name="nama" required placeholder="Nama" class="p-2 border rounded-lg bg-white">
-                    <input name="kelas" placeholder="Kelas" class="p-2 border rounded-lg bg-white">
-                    <input name="password" required placeholder="Password" class="p-2 border rounded-lg bg-white">
-                    <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Akun</button>
-                </form>
+                <div class="space-y-4">
+                    <form id="formAkunBaru" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input name="nisn" required placeholder="NISN/ID" class="p-2 border rounded-lg bg-white">
+                        <input name="nama" required placeholder="Nama" class="p-2 border rounded-lg bg-white">
+                        <input name="kelas" placeholder="Kelas" class="p-2 border rounded-lg bg-white">
+                        <input name="password" required placeholder="Password" class="p-2 border rounded-lg bg-white">
+                        <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Akun</button>
+                    </form>
+
+                    <div class="p-3 rounded-xl bg-white border border-blue-200 space-y-2.5">
+                        <p class="font-black text-blue-950 text-xs">Cari / Edit / Hapus Anggota</p>
+                        <select id="modeCariAnggota" class="w-full p-2 border rounded-lg bg-slate-50 font-bold">
+                            <option value="nama">NAMA</option>
+                            <option value="kelas">KELAS</option>
+                        </select>
+                        <input id="inputCariAnggota" type="search" placeholder="Ketik kata kunci pencarian..." class="w-full p-2 border rounded-lg bg-white">
+                        <p id="infoHasilAnggota" class="text-[10px] font-bold text-slate-500">Ketik nama atau kelas untuk mencari anggota.</p>
+                        <div id="hasilCariAnggota" class="space-y-1.5"></div>
+                    </div>
+                </div>
             `);
 
             document.getElementById('formAkunBaru').addEventListener('submit', async (e) => {
@@ -1130,6 +1202,72 @@
                     notify(err.message, true);
                 }
             });
+
+            const modeEl = document.getElementById('modeCariAnggota');
+            const inputEl = document.getElementById('inputCariAnggota');
+            const infoEl = document.getElementById('infoHasilAnggota');
+            const listEl = document.getElementById('hasilCariAnggota');
+
+            function renderHasilAnggota() {
+                const mode = modeEl.value;
+                const q = String(inputEl.value || '').trim().toLowerCase();
+
+                if (!q) {
+                    infoEl.textContent = 'Ketik nama atau kelas untuk mencari anggota.';
+                    listEl.innerHTML = '';
+                    return;
+                }
+
+                const filtered = allRows.filter(u => {
+                    const target = mode === 'kelas' ? String(u.kelas || '') : String(u.nama || '');
+                    return target.toLowerCase().includes(q);
+                });
+
+                const shown = filtered.slice(0, 80);
+                infoEl.textContent = filtered.length
+                    ? `Ditemukan ${filtered.length} anggota${filtered.length > shown.length ? ` (tampil ${shown.length} teratas)` : ''}`
+                    : 'Tidak ada anggota yang cocok.';
+
+                listEl.innerHTML = shown.map(u => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl border bg-slate-50 gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-black text-blue-950 truncate">${escapeHtml(u.nama || '-')}</p>
+                            <p class="text-[10px] font-semibold text-slate-600 truncate">${escapeHtml(u.kelas || '-')}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-edit-anggota="${escapeHtml(u.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-stabilo text-blue-950 border border-stabiloBorder text-[10px] font-black">Edit</button>
+                            <button type="button" data-del-anggota="${escapeHtml(u.id ?? '')}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                listEl.querySelectorAll('[data-edit-anggota]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const target = allRows.find(x => String(x.id) === String(btn.dataset.editAnggota));
+                        if (target) openEditAnggotaModal(target);
+                    });
+                });
+
+                listEl.querySelectorAll('[data-del-anggota]').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const target = allRows.find(x => String(x.id) === String(btn.dataset.delAnggota));
+                        if (!target) return;
+                        if (!confirm(`Hapus akun "${target.nama || target.nisn}" (${target.kelas || '-'})?`)) return;
+                        try {
+                            await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(target.id)}`, { method: 'DELETE' });
+                            const idx = allRows.findIndex(x => String(x.id) === String(target.id));
+                            if (idx !== -1) allRows.splice(idx, 1);
+                            notify('Akun anggota dihapus.');
+                            renderHasilAnggota();
+                        } catch (err) {
+                            notify(err.message, true);
+                        }
+                    });
+                });
+            }
+
+            modeEl.addEventListener('change', renderHasilAnggota);
+            inputEl.addEventListener('input', renderHasilAnggota);
             return;
         }
 
