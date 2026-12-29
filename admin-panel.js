@@ -954,6 +954,23 @@
         return `"${s}"`;
     }
 
+    function isGuruRow(user) {
+        const kelas = String(user?.kelas || '').trim().toUpperCase();
+        return kelas === 'GURU' || kelas.includes('GURU');
+    }
+
+    function formatNisn10(val) {
+        const s = String(val ?? '').trim();
+        if (!s) return '';
+        return /^\d+$/.test(s) && s.length < 10 ? s.padStart(10, '0') : s;
+    }
+
+    function csvNisnCell(val, force10Digits = true) {
+        const raw = force10Digits ? formatNisn10(val) : String(val ?? '').trim();
+        const escaped = raw.replace(/"/g, '""');
+        return escaped ? `="${escaped}"` : '""';
+    }
+
     // 6. KELOLA AKUN & ROLE ADMIN (support mode onlyAdd untuk Tambah + Cari/Edit/Hapus Anggota + Download Master)
     async function openAkunRoleModal(options = {}) {
         if (!isAdmin()) return notify('Khusus Admin.', true);
@@ -962,6 +979,7 @@
         if (onlyAdd) {
             const rows = await sbRequest('akun_osis', '?select=id,nisn,nama,kelas,password&order=nama.asc&limit=1000').catch(() => []);
             const allRows = Array.isArray(rows) ? rows : [];
+            const siswaRows = allRows.filter(u => !isGuruRow(u));
 
             const kelasMaster = [...new Set(
                 allRows
@@ -1066,17 +1084,17 @@
                     <div class="p-3 rounded-xl bg-white border border-blue-200 space-y-2.5">
                         <p class="font-black text-blue-950 text-xs">Download Master</p>
                         <select id="modeDownloadMaster" class="w-full p-2 border rounded-lg bg-slate-50 font-bold">
-                            <option value="SEMUA">Semua</option>
+                            <option value="SEMUA">Semua (Semua Kelas Siswa)</option>
                             <option value="KELAS">Kelas</option>
-                            <option value="NAMA">Nama</option>
+                            <option value="NAMA">Nama (Siswa)</option>
                         </select>
                         <select id="pilihKelasDownload" class="hidden w-full p-2 border rounded-lg bg-white">
                             <option value="">-- Pilih Kelas --</option>
                             ${kelasMaster.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('')}
                         </select>
-                        <input id="inputNamaDownload" type="search" list="listNamaAnggotaMaster" placeholder="Ketik atau pilih nama anggota..." class="hidden w-full p-2 border rounded-lg bg-white">
+                        <input id="inputNamaDownload" type="search" list="listNamaAnggotaMaster" placeholder="Ketik atau pilih nama siswa..." class="hidden w-full p-2 border rounded-lg bg-white">
                         <datalist id="listNamaAnggotaMaster">
-                            ${allRows.map(u => `<option value="${escapeHtml(u.nama || '')}">${escapeHtml(u.kelas || '')}</option>`).join('')}
+                            ${siswaRows.map(u => `<option value="${escapeHtml(u.nama || '')}">${escapeHtml(u.kelas || '')}</option>`).join('')}
                         </datalist>
                         <button type="button" id="btnDownloadMaster" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">
                             <i class="fa-solid fa-download mr-1"></i>Download Master
@@ -1212,13 +1230,19 @@
             btnDlEl.addEventListener('click', () => {
                 const mode = modeDlEl.value;
                 if (mode === 'SEMUA') {
-                    if (!allRows.length) return notify('Data master akun kosong.', true);
+                    if (!siswaRows.length) return notify('Data master akun siswa kosong.', true);
                     const lines = [
                         ['No', 'NAMA', 'KELAS', 'NISN', 'PASSWORD'].map(csvCell).join(';'),
-                        ...allRows.map((u, i) => [i + 1, u.nama || '', u.kelas || '', u.nisn || '', u.password || ''].map(csvCell).join(';'))
+                        ...siswaRows.map((u, i) => [
+                            csvCell(i + 1),
+                            csvCell(u.nama || ''),
+                            csvCell(u.kelas || ''),
+                            csvNisnCell(u.nisn || '', true),
+                            csvCell(u.password || '')
+                        ].join(';'))
                     ];
-                    triggerDownloadFile('master-akun-semua.csv', lines.join('\n'));
-                    notify(`Berhasil mengunduh ${allRows.length} akun.`);
+                    triggerDownloadFile('master-akun-semua-siswa.csv', lines.join('\n'));
+                    notify(`Berhasil mengunduh ${siswaRows.length} akun siswa.`);
                     return;
                 }
 
@@ -1227,25 +1251,39 @@
                     if (!kelasTarget) return notify('Pilih kelas terlebih dahulu.', true);
                     const filtered = allRows.filter(u => String(u.kelas || '').trim() === kelasTarget);
                     if (!filtered.length) return notify(`Tidak ada data untuk kelas "${kelasTarget}".`, true);
+                    const isGuruSelection = isGuruRow({ kelas: kelasTarget });
                     const lines = [
                         ['No', 'NAMA', 'KELAS', 'NISN', 'PASSWORD'].map(csvCell).join(';'),
-                        ...filtered.map((u, i) => [i + 1, u.nama || '', u.kelas || '', u.nisn || '', u.password || ''].map(csvCell).join(';'))
+                        ...filtered.map((u, i) => [
+                            csvCell(i + 1),
+                            csvCell(u.nama || ''),
+                            csvCell(u.kelas || ''),
+                            csvNisnCell(u.nisn || '', !isGuruSelection),
+                            csvCell(u.password || '')
+                        ].join(';'))
                     ];
                     const safeSlug = kelasTarget.toLowerCase().replace(/[^a-z0-9]+/g, '-');
                     triggerDownloadFile(`master-akun-${safeSlug}.csv`, lines.join('\n'));
-                    notify(`Berhasil mengunduh ${filtered.length} akun kelas ${kelasTarget}.`);
+                    notify(`Berhasil mengunduh ${filtered.length} akun ${kelasTarget}.`);
                     return;
                 }
 
                 const namaQuery = String(namaDlEl.value || '').trim().toLowerCase();
-                if (!namaQuery) return notify('Ketik atau pilih nama anggota terlebih dahulu.', true);
-                const found = allRows.find(u => String(u.nama || '').trim().toLowerCase() === namaQuery)
-                    || allRows.find(u => String(u.nama || '').trim().toLowerCase().includes(namaQuery));
-                if (!found) return notify('Data anggota tidak ditemukan.', true);
-                const rowText = [found.nama || '', found.kelas || '', found.nisn || '', found.password || ''].join(', ');
+                if (!namaQuery) return notify('Ketik atau pilih nama siswa terlebih dahulu.', true);
+                const found = siswaRows.find(u => String(u.nama || '').trim().toLowerCase() === namaQuery)
+                    || siswaRows.find(u => String(u.nama || '').trim().toLowerCase().includes(namaQuery));
+                if (!found) return notify('Data siswa tidak ditemukan.', true);
+                const cardText = [
+                    'DATA AKUN ANGGOTA',
+                    '------------------------',
+                    `Nama     : ${found.nama || '-'}`,
+                    `Kelas    : ${found.kelas || '-'}`,
+                    `NISN     : ${formatNisn10(found.nisn || '') || '-'}`,
+                    `Password : ${found.password || '-'}`
+                ].join('\n');
                 const safeNama = String(found.nama || 'anggota').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-                triggerDownloadFile(`akun-${safeNama}.txt`, rowText, 'text/plain;charset=utf-8;');
-                notify('Berhasil mengunduh data anggota.');
+                triggerDownloadFile(`akun-${safeNama}.txt`, cardText, 'text/plain;charset=utf-8;');
+                notify('Berhasil mengunduh data siswa.');
             });
             return;
         }
