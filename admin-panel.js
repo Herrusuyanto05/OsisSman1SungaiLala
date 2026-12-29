@@ -936,7 +936,25 @@
         `);
     }
 
-    // 6. KELOLA AKUN & ROLE ADMIN (support mode onlyAdd untuk Tambah + Cari/Edit/Hapus Anggota)
+    function triggerDownloadFile(filename, content, mimeType = 'text/csv;charset=utf-8;') {
+        const bom = '\uFEFF';
+        const blob = new Blob([bom + content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function csvCell(val) {
+        const s = String(val ?? '').replace(/"/g, '""');
+        return `"${s}"`;
+    }
+
+    // 6. KELOLA AKUN & ROLE ADMIN (support mode onlyAdd untuk Tambah + Cari/Edit/Hapus Anggota + Download Master)
     async function openAkunRoleModal(options = {}) {
         if (!isAdmin()) return notify('Khusus Admin.', true);
         const onlyAdd = !!options.onlyAdd;
@@ -944,6 +962,21 @@
         if (onlyAdd) {
             const rows = await sbRequest('akun_osis', '?select=id,nisn,nama,kelas,password&order=nama.asc&limit=1000').catch(() => []);
             const allRows = Array.isArray(rows) ? rows : [];
+
+            const kelasMaster = [...new Set(
+                allRows
+                    .map(u => String(u.kelas || '').trim())
+                    .filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b, 'id'));
+
+            function isDuplicateNisn(nisn, excludeId = null) {
+                const target = String(nisn || '').trim().toUpperCase();
+                if (!target) return false;
+                return allRows.some(u =>
+                    String(u.nisn || '').trim().toUpperCase() === target &&
+                    (excludeId === null || String(u.id) !== String(excludeId))
+                );
+            }
 
             function openEditAnggotaModal(user) {
                 openAdminModal('Edit Data Anggota', `
@@ -987,6 +1020,9 @@
                     if (!payload.nama || !payload.nisn || !payload.password) {
                         return notify('Nama, NISN, dan Password wajib diisi.', true);
                     }
+                    if (isDuplicateNisn(payload.nisn, user.id)) {
+                        return notify(`NISN/ID "${payload.nisn}" sudah dipakai akun lain.`, true);
+                    }
                     try {
                         await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(user.id)}`, {
                             method: 'PATCH',
@@ -1006,7 +1042,12 @@
                     <form id="formAkunBaru" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input name="nisn" required placeholder="NISN/ID" class="p-2 border rounded-lg bg-white">
                         <input name="nama" required placeholder="Nama" class="p-2 border rounded-lg bg-white">
-                        <input name="kelas" placeholder="Kelas" class="p-2 border rounded-lg bg-white">
+                        <select id="selectKelasBaru" name="kelas_select" required class="p-2 border rounded-lg bg-white font-bold">
+                            <option value="">-- Pilih Kelas --</option>
+                            ${kelasMaster.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('')}
+                            <option value="LAINNYA">LAINNYA</option>
+                        </select>
+                        <input id="inputKelasLainnya" name="kelas_lainnya" placeholder="Isi Kelas / Jabatan (mis. Guru)" class="hidden p-2 border rounded-lg bg-white">
                         <input name="password" required placeholder="Password" class="p-2 border rounded-lg bg-white">
                         <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Akun</button>
                     </form>
@@ -1021,17 +1062,60 @@
                         <p id="infoHasilAnggota" class="text-[10px] font-bold text-slate-500">Ketik nama atau kelas untuk mencari anggota.</p>
                         <div id="hasilCariAnggota" class="space-y-1.5"></div>
                     </div>
+
+                    <div class="p-3 rounded-xl bg-white border border-blue-200 space-y-2.5">
+                        <p class="font-black text-blue-950 text-xs">Download Master</p>
+                        <select id="modeDownloadMaster" class="w-full p-2 border rounded-lg bg-slate-50 font-bold">
+                            <option value="SEMUA">Semua</option>
+                            <option value="KELAS">Kelas</option>
+                            <option value="NAMA">Nama</option>
+                        </select>
+                        <select id="pilihKelasDownload" class="hidden w-full p-2 border rounded-lg bg-white">
+                            <option value="">-- Pilih Kelas --</option>
+                            ${kelasMaster.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('')}
+                        </select>
+                        <input id="inputNamaDownload" type="search" list="listNamaAnggotaMaster" placeholder="Ketik atau pilih nama anggota..." class="hidden w-full p-2 border rounded-lg bg-white">
+                        <datalist id="listNamaAnggotaMaster">
+                            ${allRows.map(u => `<option value="${escapeHtml(u.nama || '')}">${escapeHtml(u.kelas || '')}</option>`).join('')}
+                        </datalist>
+                        <button type="button" id="btnDownloadMaster" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">
+                            <i class="fa-solid fa-download mr-1"></i>Download Master
+                        </button>
+                    </div>
                 </div>
             `);
+
+            const selectKelasBaru = document.getElementById('selectKelasBaru');
+            const inputKelasLainnya = document.getElementById('inputKelasLainnya');
+            selectKelasBaru.addEventListener('change', () => {
+                const isLainnya = selectKelasBaru.value === 'LAINNYA';
+                inputKelasLainnya.classList.toggle('hidden', !isLainnya);
+                inputKelasLainnya.required = isLainnya;
+                if (!isLainnya) inputKelasLainnya.value = '';
+            });
 
             document.getElementById('formAkunBaru').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const fd = new FormData(e.target);
+                const nisn = String(fd.get('nisn') || '').trim().toUpperCase();
+                const nama = String(fd.get('nama') || '').trim();
+                const kelasDipilih = String(fd.get('kelas_select') || '').trim();
+                const kelasLainnya = String(fd.get('kelas_lainnya') || '').trim();
+                const kelas = kelasDipilih === 'LAINNYA' ? kelasLainnya : kelasDipilih;
+                const password = String(fd.get('password') || '').trim();
+
+                if (!nisn || !nama || !kelas || !password) {
+                    return notify('NISN/ID, Nama, Kelas, dan Password wajib diisi.', true);
+                }
+                if (isDuplicateNisn(nisn)) {
+                    return notify(`NISN/ID "${nisn}" sudah terdaftar.`, true);
+                }
+
                 const payload = [{
-                    nisn: String(fd.get('nisn') || '').trim().toUpperCase(),
-                    nama: String(fd.get('nama') || '').trim(),
-                    kelas: String(fd.get('kelas') || '').trim(),
-                    password: String(fd.get('password') || '').trim(),
+                    nisn,
+                    nama,
+                    kelas,
+                    password,
                     role: 'SISWA'
                 }];
                 try {
@@ -1112,6 +1196,57 @@
 
             modeEl.addEventListener('change', renderHasilAnggota);
             inputEl.addEventListener('input', renderHasilAnggota);
+
+            const modeDlEl = document.getElementById('modeDownloadMaster');
+            const kelasDlEl = document.getElementById('pilihKelasDownload');
+            const namaDlEl = document.getElementById('inputNamaDownload');
+            const btnDlEl = document.getElementById('btnDownloadMaster');
+
+            function syncDownloadInputs() {
+                const mode = modeDlEl.value;
+                kelasDlEl.classList.toggle('hidden', mode !== 'KELAS');
+                namaDlEl.classList.toggle('hidden', mode !== 'NAMA');
+            }
+            modeDlEl.addEventListener('change', syncDownloadInputs);
+
+            btnDlEl.addEventListener('click', () => {
+                const mode = modeDlEl.value;
+                if (mode === 'SEMUA') {
+                    if (!allRows.length) return notify('Data master akun kosong.', true);
+                    const lines = [
+                        ['No', 'NAMA', 'KELAS', 'NISN', 'PASSWORD'].map(csvCell).join(';'),
+                        ...allRows.map((u, i) => [i + 1, u.nama || '', u.kelas || '', u.nisn || '', u.password || ''].map(csvCell).join(';'))
+                    ];
+                    triggerDownloadFile('master-akun-semua.csv', lines.join('\n'));
+                    notify(`Berhasil mengunduh ${allRows.length} akun.`);
+                    return;
+                }
+
+                if (mode === 'KELAS') {
+                    const kelasTarget = String(kelasDlEl.value || '').trim();
+                    if (!kelasTarget) return notify('Pilih kelas terlebih dahulu.', true);
+                    const filtered = allRows.filter(u => String(u.kelas || '').trim() === kelasTarget);
+                    if (!filtered.length) return notify(`Tidak ada data untuk kelas "${kelasTarget}".`, true);
+                    const lines = [
+                        ['No', 'NAMA', 'KELAS', 'NISN', 'PASSWORD'].map(csvCell).join(';'),
+                        ...filtered.map((u, i) => [i + 1, u.nama || '', u.kelas || '', u.nisn || '', u.password || ''].map(csvCell).join(';'))
+                    ];
+                    const safeSlug = kelasTarget.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                    triggerDownloadFile(`master-akun-${safeSlug}.csv`, lines.join('\n'));
+                    notify(`Berhasil mengunduh ${filtered.length} akun kelas ${kelasTarget}.`);
+                    return;
+                }
+
+                const namaQuery = String(namaDlEl.value || '').trim().toLowerCase();
+                if (!namaQuery) return notify('Ketik atau pilih nama anggota terlebih dahulu.', true);
+                const found = allRows.find(u => String(u.nama || '').trim().toLowerCase() === namaQuery)
+                    || allRows.find(u => String(u.nama || '').trim().toLowerCase().includes(namaQuery));
+                if (!found) return notify('Data anggota tidak ditemukan.', true);
+                const rowText = [found.nama || '', found.kelas || '', found.nisn || '', found.password || ''].join(', ');
+                const safeNama = String(found.nama || 'anggota').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                triggerDownloadFile(`akun-${safeNama}.txt`, rowText, 'text/plain;charset=utf-8;');
+                notify('Berhasil mengunduh data anggota.');
+            });
             return;
         }
 
