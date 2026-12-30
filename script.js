@@ -680,8 +680,8 @@ function applyBadgeHijauStruktur() {
         const card = namaEl?.closest('.rounded-2xl');
         const badge = card?.querySelector('span.rounded-full');
         if (!badge) return;
-        badge.classList.remove('bg-blue-600', 'bg-blue-700', 'bg-red-600');
-        badge.classList.add('bg-lime-600', 'text-white');
+        badge.classList.remove('bg-lime-600', 'bg-blue-700', 'bg-red-600');
+        badge.classList.add('bg-blue-600', 'text-white');
     });
 }
 
