@@ -1123,7 +1123,7 @@ function renderAspirasi(items = []) {
 
         return `
             <div onclick="if(typeof bukaDetailAspirasi==='function')bukaDetailAspirasi('${idSafe}', PortalState.cache.aspirasi.find(x=>String(x.id)==='${idSafe}'))"
-                 class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5 cursor-pointer hover:border-stabiloBorder transition">
+                 class="bg-daun-rapat rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5 cursor-pointer hover:border-stabiloBorder transition">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[10px] font-bold text-blue-700">${pengirim}</span>
                     <span class="text-[9px] text-slate-400">${escapeHtml((a.created_at || '').slice(0, 10))}</span>
