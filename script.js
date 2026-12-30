@@ -1019,19 +1019,49 @@ function renderProker(items = []) {
         return;
     }
 
-    box.innerHTML = items.map((p) => `
+    const formatStatusProker = (raw) => {
+        const s = String(raw || '').trim();
+        const low = s.toLowerCase();
+        if (!s || low === 'rencana' || low === 'direncanakan') {
+            return {
+                label: 'Direncanakan',
+                cls: 'bg-slate-100 text-slate-700 border border-slate-200'
+            };
+        }
+        if (low === 'berjalan' || low === 'sedang berjalan') {
+            return {
+                label: 'Sedang Berjalan',
+                cls: 'bg-amber-100 text-amber-800 border border-amber-200'
+            };
+        }
+        if (low === 'selesai') {
+            return {
+                label: 'Selesai',
+                cls: 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+            };
+        }
+        return {
+            label: s,
+            cls: 'bg-slate-100 text-slate-700 border border-slate-200'
+        };
+    };
+
+    box.innerHTML = items.map((p) => {
+        const st = formatStatusProker(p.status);
+        return `
         <div class="bg-daun-rapat rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
             <div class="flex items-center justify-between gap-2">
                 <span class="bg-stabiloBg text-blue-950 border border-stabiloBorder text-[10px] font-extrabold px-2 py-0.5 rounded-full">
                     ${escapeHtml(p.bidang || 'Umum')}
                 </span>
-                <span class="text-[10px] font-bold text-slate-500">${escapeHtml(p.status || 'Rencana')}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${st.cls}">${escapeHtml(st.label)}</span>
             </div>
             <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(p.judul || '-')}</h4>
             ${p.deskripsi ? `<p class="text-[11px] text-slate-600 whitespace-pre-line">${escapeHtml(p.deskripsi)}</p>` : ''}
             ${p.jadwal ? `<p class="text-[10px] font-semibold text-blue-600"><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(p.jadwal)}</p>` : ''}
         </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 function renderPengumuman(items = []) {
