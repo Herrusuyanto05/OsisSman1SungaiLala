@@ -596,6 +596,36 @@ function buildTikTokUrl(rawTt) {
     return handle ? `https://www.tiktok.com/@${encodeURIComponent(handle)}` : '';
 }
 
+function formatNamaDuaBarisHtml(rawText) {
+    const clean = String(rawText || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return 'Belum Diatur';
+
+    const tokens = clean.split(' ').filter(Boolean);
+    const wrapToken = (t) => t.includes('-')
+        ? `<span class="whitespace-nowrap">${escapeHtml(t)}</span>`
+        : escapeHtml(t);
+
+    if (tokens.length <= 1) {
+        return wrapToken(clean);
+    }
+
+    let splitIdx = 1;
+    let bestDiff = Infinity;
+    for (let i = 1; i < tokens.length; i++) {
+        const line1Len = tokens.slice(0, i).join(' ').length;
+        const line2Len = tokens.slice(i).join(' ').length;
+        const diff = Math.abs(line1Len - line2Len);
+        if (diff <= bestDiff) {
+            bestDiff = diff;
+            splitIdx = i;
+        }
+    }
+
+    const baris1 = tokens.slice(0, splitIdx).map(wrapToken).join(' ');
+    const baris2 = tokens.slice(splitIdx).map(wrapToken).join(' ');
+    return `${baris1}<br>${baris2}`;
+}
+
 function formatNamaStrukturHtml(rawText) {
     const clean = String(rawText || '').trim();
     if (!clean) return 'Belum Diatur';
@@ -940,7 +970,7 @@ function renderProfil(data) {
             if (r === 'sekretaris' || r === 'bendahara') {
                 namaEl.innerHTML = formatNamaStrukturHtml(rawNama);
             } else {
-                namaEl.textContent = rawNama;
+                namaEl.innerHTML = formatNamaDuaBarisHtml(rawNama);
             }
         }
         setSlotFoto(`img-foto-${r}`, `icon-${r}`, data[`foto_${r}`], false);
