@@ -1066,7 +1066,7 @@ function renderGaleriItems(items = []) {
     if (!grid) return;
     if (!Array.isArray(items) || items.length === 0) {
         grid.innerHTML = `
-            <div class="col-span-2 sm:col-span-3 bg-white rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
+            <div class="col-span-2 sm:col-span-3 bg-daun-rapat rounded-2xl p-6 border border-dashed border-blue-200 text-center text-xs text-slate-500 italic">
                 Belum ada foto kegiatan di galeri.
             </div>`;
         return;
@@ -1085,13 +1085,13 @@ function renderGaleriItems(items = []) {
             : '';
         return `
             <div onclick="if(typeof bukaDetailGaleri==='function')bukaDetailGaleri('${idSafe}', PortalState.cache.galeri.find(x=>String(x.id)==='${idSafe}'))"
-                 class="bg-white rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col cursor-pointer hover:border-stabiloBorder transition">
+                 class="bg-daun-rapat rounded-2xl overflow-hidden border border-blue-200 shadow-sm flex flex-col cursor-pointer hover:border-stabiloBorder transition">
                 <div class="relative aspect-square bg-slate-100 overflow-hidden">
                     <img src="${thumb}" data-full="${full}" alt="${judul}" onclick="event.stopPropagation(); bukaLightbox(this.dataset.full || this.src)"
                          class="w-full h-full object-cover object-top cursor-zoom-in" loading="lazy">
                     ${badge}
                 </div>
-                <div class="p-2.5 space-y-0.5">
+                <div class="bg-daun-rapat p-2.5 space-y-0.5">
                     <p class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-snug">${judul}</p>
                     ${tgl ? `<p class="text-[9px] text-slate-500 font-semibold">${tgl}</p>` : ''}
                 </div>
