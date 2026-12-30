@@ -1044,7 +1044,7 @@ function renderPengumuman(items = []) {
         const idSafe = escapeHtml(item.id ?? '');
         return `
             <article onclick="if(typeof bukaDetailBerita==='function')bukaDetailBerita('${idSafe}', PortalState.cache.pengumuman.find(x=>String(x.id)==='${idSafe}'))"
-                     class="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden cursor-pointer hover:border-stabiloBorder transition">
+                     class="bg-daun-rapat rounded-2xl border border-blue-200 shadow-sm overflow-hidden cursor-pointer hover:border-stabiloBorder transition">
                 ${thumb ? `
                     <img src="${thumb}" data-full="${full}" onclick="event.stopPropagation(); bukaLightbox(this.dataset.full || this.src)"
                          class="w-full max-h-64 object-cover cursor-zoom-in" loading="lazy">
