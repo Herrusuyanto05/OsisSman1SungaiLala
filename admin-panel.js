@@ -119,9 +119,9 @@
         adminModalEl = document.createElement('div');
         adminModalEl.id = 'adminActionModal';
         adminModalEl.dataset.adminModal = 'true';
-        adminModalEl.className = 'fixed inset-0 z-50 hidden bg-slate-100 flex flex-col overflow-hidden';
+        adminModalEl.className = 'fixed inset-0 z-50 hidden bg-daun-rapat flex flex-col overflow-hidden';
         adminModalEl.innerHTML = `
-            <div class="bg-slate-100 w-full h-full flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+            <div class="bg-daun-rapat w-full h-full flex flex-col overflow-hidden" onclick="event.stopPropagation()">
                 <div class="px-4 py-3 bg-stabiloBg border-b-2 border-stabiloBorder flex items-center justify-between gap-2 shrink-0">
                     <h3 id="adminModalTitle" class="text-sm font-black text-blue-950">Panel Admin</h3>
                     <button type="button" id="adminModalCloseBtn" data-admin-close="true" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center">
@@ -161,9 +161,9 @@
         adminKomentarModalEl = document.createElement('div');
         adminKomentarModalEl.id = 'adminKomentarModal';
         adminKomentarModalEl.dataset.adminModal = 'true';
-        adminKomentarModalEl.className = 'fixed inset-0 z-[60] hidden bg-lime-50 flex flex-col overflow-hidden';
+        adminKomentarModalEl.className = 'fixed inset-0 z-[60] hidden bg-daun-rapat flex flex-col overflow-hidden';
         adminKomentarModalEl.innerHTML = `
-            <div class="bg-lime-50 w-full h-full flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+            <div class="bg-daun-rapat w-full h-full flex flex-col overflow-hidden" onclick="event.stopPropagation()">
                 <div class="px-4 py-3 bg-stabiloBg border-b-2 border-stabiloBorder flex items-center justify-between gap-2 shrink-0">
                     <h3 id="adminKomentarModalTitle" class="text-sm font-black text-blue-950 truncate min-w-0">Komentar</h3>
                     <button type="button" id="adminKomentarModalCloseBtn" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center shrink-0">
