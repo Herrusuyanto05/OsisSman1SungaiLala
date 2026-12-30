@@ -116,6 +116,12 @@ body {
     min-width: 0;
 }
 
+.guru-pendamping-box,
+.guru-pendamping-box .list-bernomor-no,
+.guru-pendamping-box .list-bernomor-teks {
+    color: #b91c1c !important;
+}
+
 /* Misi OSIS model tabel rapat 2 kolom (No | Isi Misi) */
 #text-misi {
     display: table;
