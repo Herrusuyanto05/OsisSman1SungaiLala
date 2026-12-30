@@ -970,7 +970,12 @@ function renderBidang(items = []) {
         const thumb = driveThumbUrl(b.foto_url, 'w1200');
         const full  = driveThumbUrl(b.foto_url, 'w1600');
         const guruHtml = b.guru_pendamping
-            ? formatNumberedHtml(String(b.guru_pendamping).replace(/\s*,\s*dan\s+/gi, '\n').replace(/\s+dan\s+/gi, '\n'))
+            ? formatNumberedHtml(
+                String(b.guru_pendamping).replace(/\s*,\s*dan\s+/gi, '\n').replace(/\s+dan\s+/gi, '\n'),
+                'list-bernomor-item',
+                'list-bernomor-no text-red-700',
+                'list-bernomor-teks text-red-700'
+            )
             : '';
 
         return `
