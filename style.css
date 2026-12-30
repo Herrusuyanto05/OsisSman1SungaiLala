@@ -31,6 +31,18 @@ body {
     background-repeat: repeat !important;
 }
 
+/* Nama 4 kotak struktur inti: 2 baris rata tengah & kata sambung utuh */
+#nama-pembina,
+#nama-ketua,
+#nama-wakil1,
+#nama-wakil2 {
+    text-align: center;
+    line-height: 1.3;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+}
+
 /* Lightbox zoom foto */
 #imgLightboxModal {
     display: none;
