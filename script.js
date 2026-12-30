@@ -293,7 +293,7 @@ function initAdminPanelTracker() {
 }
 
 function isOverlayVisible(el) {
-    if (!el || el.id === 'diskusiDetailModal' || el.id === 'galeriUploadModal' || el.id === 'imgLightboxModal') {
+    if (!el || el.id === 'diskusiDetailModal' || el.id === 'galeriUploadModal' || el.id === 'imgLightboxModal' || el.id === 'modal-log-login-anggota') {
         return false;
     }
     if (el.classList.contains('hidden')) return false;
@@ -364,6 +364,9 @@ function applyPortalNavState(entry) {
             if (id === 'lightbox') {
                 tutupLightbox(true);
                 closedAny = true;
+            } else if (id === 'log-login') {
+                tutupModalLogLoginAnggota(true);
+                closedAny = true;
             } else if (id === 'diskusi' && typeof window.closeDiskusiDetail === 'function') {
                 window.closeDiskusiDetail(true);
                 closedAny = true;
@@ -379,6 +382,11 @@ function applyPortalNavState(entry) {
             const lb = document.getElementById('imgLightboxModal');
             if (lb && lb.classList.contains('active') && !nextOverlays.includes('lightbox')) {
                 tutupLightbox(true);
+                closedAny = true;
+            }
+            const lm = document.getElementById('modal-log-login-anggota');
+            if (lm && !lm.classList.contains('hidden') && !nextOverlays.includes('log-login')) {
+                tutupModalLogLoginAnggota(true);
                 closedAny = true;
             }
             const dm = document.getElementById('diskusiDetailModal');
@@ -1673,6 +1681,7 @@ document.addEventListener('keydown', (e) => {
     }
     if (e.key === 'Escape') {
         tutupMenuFotoProfil();
+        tutupModalLogLoginAnggota();
         tutupLightbox();
     }
 });
@@ -1708,11 +1717,69 @@ async function bukaFormAspirasi() {
     }
 }
 
+const LogLoginState = {
+    page: 1,
+    perPage: 20,
+    total: 0
+};
+
 function resetLogLoginAnggota() {
-    const box = document.getElementById('box-log-login-anggota');
-    if (!box) return;
-    box.classList.add('hidden');
-    box.innerHTML = '';
+    const inlineBox = document.getElementById('box-log-login-anggota');
+    if (inlineBox) {
+        inlineBox.classList.add('hidden');
+        inlineBox.innerHTML = '';
+    }
+    const modal = document.getElementById('modal-log-login-anggota');
+    if (modal) {
+        modal.classList.add('hidden');
+        const listEl = document.getElementById('log-login-modal-list');
+        const pagerEl = document.getElementById('log-login-modal-pager');
+        if (listEl) listEl.innerHTML = '';
+        if (pagerEl) pagerEl.innerHTML = '';
+    }
+    LogLoginState.page = 1;
+    LogLoginState.total = 0;
+}
+
+function tutupModalLogLoginAnggota(fromPopState = false) {
+    const modal = document.getElementById('modal-log-login-anggota');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+    window.portalHistoryCloseOverlay('log-login', fromPopState);
+}
+
+window.tutupModalLogLoginAnggota = tutupModalLogLoginAnggota;
+
+function ensureModalLogLoginAnggota() {
+    let modal = document.getElementById('modal-log-login-anggota');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'modal-log-login-anggota';
+    modal.className = 'hidden fixed inset-0 z-[2147483646] bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4';
+    modal.innerHTML = `
+        <div class="w-full max-w-md max-h-[85vh] bg-white rounded-2xl border-2 border-amber-400 shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-4 py-3 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h4 class="text-xs sm:text-sm font-extrabold text-amber-900 uppercase tracking-wide flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Riwayat Login Anggota
+                    </h4>
+                    <p id="log-login-modal-meta" class="text-[10px] font-semibold text-amber-700">20 anggota per halaman</p>
+                </div>
+                <button type="button" onclick="tutupModalLogLoginAnggota()" aria-label="Tutup" class="w-8 h-8 rounded-full bg-white hover:bg-amber-100 border border-amber-200 text-amber-900 flex items-center justify-center text-sm font-black shrink-0 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="log-login-modal-list" class="p-3.5 overflow-y-auto flex-1 space-y-1 text-xs">
+                <p class="text-[11px] text-slate-500 italic">Memuat data login...</p>
+            </div>
+            <div id="log-login-modal-pager" class="px-3.5 py-2.5 bg-amber-50/70 border-t border-amber-200 shrink-0 hidden"></div>
+        </div>
+    `;
+    modal.addEventListener('click', () => tutupModalLogLoginAnggota());
+    document.body.appendChild(modal);
+    return modal;
 }
 
 function formatWaktuLoginWIB(isoString) {
@@ -1741,40 +1808,130 @@ function formatWaktuLoginWIB(isoString) {
     return tglData === tglHariIni ? `jam ${jam}` : `${tglData} jam ${jam}`;
 }
 
-async function toggleCekLoginAnggota() {
-    if (!PortalState.user || PortalState.user.role !== 'ADMIN_UTAMA') return;
-    const box = document.getElementById('box-log-login-anggota');
-    if (!box) return;
+function renderPagerLogLogin(totalPages) {
+    const pagerEl = document.getElementById('log-login-modal-pager');
+    if (!pagerEl) return;
 
-    if (!box.classList.contains('hidden')) {
-        box.classList.add('hidden');
+    if (totalPages <= 1) {
+        pagerEl.classList.add('hidden');
+        pagerEl.innerHTML = '';
         return;
     }
 
-    box.classList.remove('hidden');
-    box.innerHTML = '<p class="text-[11px] text-slate-500 italic">Memuat data login...</p>';
+    const cur = LogLoginState.page;
+    let start = Math.max(1, cur - 2);
+    let end = Math.min(totalPages, start + 4);
+    if (end - start < 4) start = Math.max(1, end - 4);
+
+    const nums = [];
+    for (let i = start; i <= end; i++) {
+        const activeCls = i === cur
+            ? 'bg-amber-500 text-white border-amber-600 font-black'
+            : 'bg-white hover:bg-amber-100 text-slate-800 border-amber-200 font-bold';
+        nums.push(`<button type="button" onclick="muatLogLoginAnggota(${i})" class="min-w-[30px] h-8 px-2 rounded-lg border text-xs transition ${activeCls}">${i}</button>`);
+    }
+
+    pagerEl.classList.remove('hidden');
+    pagerEl.innerHTML = `
+        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <button type="button" onclick="muatLogLoginAnggota(${cur - 1})" ${cur <= 1 ? 'disabled' : ''} class="h-8 px-2.5 rounded-lg border border-amber-200 bg-white hover:bg-amber-100 text-xs font-bold text-slate-800 disabled:opacity-40 disabled:pointer-events-none transition">
+                Prev
+            </button>
+            ${nums.join('')}
+            <button type="button" onclick="muatLogLoginAnggota(${cur + 1})" ${cur >= totalPages ? 'disabled' : ''} class="h-8 px-2.5 rounded-lg border border-amber-200 bg-white hover:bg-amber-100 text-xs font-bold text-slate-800 disabled:opacity-40 disabled:pointer-events-none transition">
+                Next
+            </button>
+        </div>
+    `;
+}
+
+async function muatLogLoginAnggota(page = 1) {
+    if (!PortalState.user || PortalState.user.role !== 'ADMIN_UTAMA') return;
+    const listEl = document.getElementById('log-login-modal-list');
+    const metaEl = document.getElementById('log-login-modal-meta');
+    const pagerEl = document.getElementById('log-login-modal-pager');
+    if (!listEl) return;
+
+    const safePage = Math.max(1, Number(page) || 1);
+    LogLoginState.page = safePage;
+    const limit = LogLoginState.perPage;
+    const offset = (safePage - 1) * limit;
+
+    listEl.innerHTML = '<p class="text-[11px] text-slate-500 italic">Memuat data login...</p>';
 
     try {
-        const rows = await sbRequest(
-            'akun_osis',
-            '?last_login=not.is.null&select=nisn,nama,kelas,last_login&order=last_login.desc&limit=30',
-            { cache: 'no-store' }
-        );
+        const url = `${PORTAL_CONFIG.supabaseUrl}/rest/v1/akun_osis?last_login=not.is.null&select=nisn,nama,kelas,last_login&order=last_login.desc&limit=${limit}&offset=${offset}`;
+        const res = await fetch(url, {
+            cache: 'no-store',
+            headers: {
+                apikey: PORTAL_CONFIG.supabaseAnonKey,
+                Authorization: `Bearer ${PORTAL_CONFIG.supabaseAnonKey}`,
+                'Content-Type': 'application/json',
+                Prefer: 'count=exact'
+            }
+        });
+
+        if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(errText || `Supabase error ${res.status}`);
+        }
+
+        const rows = await res.json();
+        const contentRange = res.headers.get('content-range') || '';
+        const matchTotal = contentRange.match(/\/(\d+)$/);
+        const total = matchTotal ? Number(matchTotal[1]) : (offset + (Array.isArray(rows) ? rows.length : 0));
+        LogLoginState.total = total;
+
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+        if (metaEl) {
+            metaEl.textContent = total > 0
+                ? `Total ${total} anggota • Halaman ${safePage} dari ${totalPages}`
+                : 'Belum ada data login';
+        }
 
         if (!Array.isArray(rows) || rows.length === 0) {
-            box.innerHTML = '<p class="text-[11px] text-slate-500 italic">Belum ada data login yang tercatat.</p>';
+            listEl.innerHTML = '<p class="text-[11px] text-slate-500 italic">Belum ada data login yang tercatat.</p>';
+            if (pagerEl) {
+                pagerEl.classList.add('hidden');
+                pagerEl.innerHTML = '';
+            }
             return;
         }
 
-        box.innerHTML = rows.map((r) => `
-            <div class="flex items-center justify-between gap-2 py-1 border-b border-amber-100 last:border-b-0">
-                <span class="font-bold text-black truncate">${escapeHtml(r.nama || r.nisn || '-')}</span>
+        listEl.innerHTML = rows.map((r, idx) => `
+            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-amber-100 last:border-b-0">
+                <div class="min-w-0 flex items-center gap-2">
+                    <span class="text-[10px] font-bold text-slate-400 w-5 text-right shrink-0">${offset + idx + 1}.</span>
+                    <span class="font-bold text-black truncate">${escapeHtml(r.nama || r.nisn || '-')}</span>
+                </div>
                 <span class="text-[11px] font-semibold text-amber-800 shrink-0">login ${escapeHtml(formatWaktuLoginWIB(r.last_login))}</span>
             </div>
         `).join('');
+
+        renderPagerLogLogin(totalPages);
     } catch (err) {
-        box.innerHTML = `<p class="text-[11px] text-rose-600 font-semibold">Gagal memuat data login: ${escapeHtml(err.message)}</p>`;
+        listEl.innerHTML = `<p class="text-[11px] text-rose-600 font-semibold">Gagal memuat data login: ${escapeHtml(err.message)}</p>`;
+        if (pagerEl) {
+            pagerEl.classList.add('hidden');
+            pagerEl.innerHTML = '';
+        }
     }
+}
+
+window.muatLogLoginAnggota = muatLogLoginAnggota;
+
+function toggleCekLoginAnggota() {
+    if (!PortalState.user || PortalState.user.role !== 'ADMIN_UTAMA') return;
+    const inlineBox = document.getElementById('box-log-login-anggota');
+    if (inlineBox) {
+        inlineBox.classList.add('hidden');
+        inlineBox.innerHTML = '';
+    }
+    const modal = ensureModalLogLoginAnggota();
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    window.portalHistoryOpenOverlay('log-login');
+    muatLogLoginAnggota(1);
 }
 
 window.toggleCekLoginAnggota = toggleCekLoginAnggota;
