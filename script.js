@@ -960,7 +960,6 @@ function renderProfil(data) {
 }
 
 function renderBidang(items = []) {
-function renderBidang(items = []) {
     const box = document.getElementById('container-bidang-osis');
     if (!box) return;
     if (!items.length) {
