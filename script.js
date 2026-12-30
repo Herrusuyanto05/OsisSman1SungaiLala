@@ -982,8 +982,8 @@ function renderBidang(items = []) {
                 ` : ''}
                 <div class="space-y-1.5 font-bold text-slate-900">
                     ${guruHtml ? `
-                        <div class="text-[11px] font-bold text-lime-900">
-                            <span class="block text-[11px] font-extrabold text-lime-800 mb-0.5">Guru Pendamping:</span>
+                        <div class="text-[11px] font-bold text-red-900">
+                            <span class="block text-[11px] font-extrabold text-red-700 mb-0.5">Guru Pendamping:</span>
                             ${guruHtml}
                         </div>
                     ` : ''}
