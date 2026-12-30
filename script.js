@@ -960,6 +960,7 @@ function renderProfil(data) {
 }
 
 function renderBidang(items = []) {
+function renderBidang(items = []) {
     const box = document.getElementById('container-bidang-osis');
     if (!box) return;
     if (!items.length) {
@@ -981,7 +982,7 @@ function renderBidang(items = []) {
 
         return `
             <div class="bg-daun-rapat rounded-2xl p-3.5 border-2 border-stabiloBorder shadow-sm space-y-2.5">
-                <h3 class="text-sm font-black text-blue-950 leading-snug">${escapeHtml(b.nama_bidang || 'Bidang OSIS')}</h3>
+                <h3 class="text-sm font-black text-blue-950 leading-snug text-justify" style="text-justify: inter-word;">${escapeHtml(b.nama_bidang || 'Bidang OSIS')}</h3>
                 ${thumb ? `
                     <img src="${thumb}" data-full="${full}" onclick="bukaLightbox(this.dataset.full || this.src)"
                          class="foto-bidang-full border-2 border-stabiloBorder" loading="lazy">
