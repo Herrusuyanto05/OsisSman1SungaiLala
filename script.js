@@ -1708,6 +1708,77 @@ async function bukaFormAspirasi() {
     }
 }
 
+function resetLogLoginAnggota() {
+    const box = document.getElementById('box-log-login-anggota');
+    if (!box) return;
+    box.classList.add('hidden');
+    box.innerHTML = '';
+}
+
+function formatWaktuLoginWIB(isoString) {
+    if (!isoString) return '-';
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return '-';
+    const jam = d.toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    }).replace(/\./g, ':');
+    const tglData = d.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    });
+    const tglHariIni = new Date().toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    });
+    return tglData === tglHariIni ? `jam ${jam}` : `${tglData} jam ${jam}`;
+}
+
+async function toggleCekLoginAnggota() {
+    if (!PortalState.user || PortalState.user.role !== 'ADMIN_UTAMA') return;
+    const box = document.getElementById('box-log-login-anggota');
+    if (!box) return;
+
+    if (!box.classList.contains('hidden')) {
+        box.classList.add('hidden');
+        return;
+    }
+
+    box.classList.remove('hidden');
+    box.innerHTML = '<p class="text-[11px] text-slate-500 italic">Memuat data login...</p>';
+
+    try {
+        const rows = await sbRequest(
+            'akun_osis',
+            '?last_login=not.is.null&select=nisn,nama,kelas,last_login&order=last_login.desc&limit=30',
+            { cache: 'no-store' }
+        );
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+            box.innerHTML = '<p class="text-[11px] text-slate-500 italic">Belum ada data login yang tercatat.</p>';
+            return;
+        }
+
+        box.innerHTML = rows.map((r) => `
+            <div class="flex items-center justify-between gap-2 py-1 border-b border-amber-100 last:border-b-0">
+                <span class="font-bold text-black truncate">${escapeHtml(r.nama || r.nisn || '-')}</span>
+                <span class="text-[11px] font-semibold text-amber-800 shrink-0">login ${escapeHtml(formatWaktuLoginWIB(r.last_login))}</span>
+            </div>
+        `).join('');
+    } catch (err) {
+        box.innerHTML = `<p class="text-[11px] text-rose-600 font-semibold">Gagal memuat data login: ${escapeHtml(err.message)}</p>`;
+    }
+}
+
+window.toggleCekLoginAnggota = toggleCekLoginAnggota;
+
 async function handleLogin(event) {
     event.preventDefault();
     const errBox = document.getElementById('login-error-msg');
@@ -1746,6 +1817,21 @@ async function handleLogin(event) {
             foto_profil: rows[0].foto_profil || cachedFoto || '',
             foto_updated_at: Date.now()
         };
+
+        if (user.nisn) {
+            try {
+                await sbRequest(
+                    'akun_osis',
+                    `?nisn=eq.${encodeURIComponent(user.nisn)}`,
+                    {
+                        method: 'PATCH',
+                        headers: { Prefer: 'return=minimal' },
+                        body: JSON.stringify({ last_login: new Date().toISOString() })
+                    }
+                );
+            } catch (_) {}
+        }
+
         localStorage.setItem('user_login', JSON.stringify(user));
         PortalState.user = user;
         cekSesiUI();
@@ -1760,6 +1846,7 @@ async function handleLogin(event) {
 function logoutPortal() {
     localStorage.removeItem('user_login');
     PortalState.user = null;
+    resetLogLoginAnggota();
     cekSesiUI();
     showSection('beranda');
 }
@@ -1776,6 +1863,7 @@ function cekSesiUI() {
 
     if (!raw) {
         PortalState.user = null;
+        resetLogLoginAnggota();
         headerAkun?.classList.remove('hidden');
         boxLogin?.classList.remove('hidden');
         boxUser?.classList.add('hidden');
@@ -1810,10 +1898,12 @@ function cekSesiUI() {
         const isAdmin = isUtama || role === 'ADMIN';
 
         panelUtama?.classList.toggle('hidden', !isUtama);
+        if (!isUtama) resetLogLoginAnggota();
         panelOsis?.classList.toggle('hidden', !isAdmin);
         btnUploadGaleri?.classList.toggle('hidden', !isAdmin);
     } catch (_) {
         localStorage.removeItem('user_login');
+        resetLogLoginAnggota();
         headerAkun?.classList.remove('hidden');
         btnLogoutBawah?.classList.add('hidden');
         setProfilUserPhoto(null);
