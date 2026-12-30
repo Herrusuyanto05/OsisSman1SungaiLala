@@ -775,7 +775,7 @@
         });
     }
 
-    // 3. PENGUMUMAN & PROKER (3 MENU: TAMBAH PENGUMUMAN, TAMBAH PROKER, EDIT ATAU HAPUS PROKER)
+    // 3. PENGUMUMAN & PROKER (3 MENU TERSUSUN KE BAWAH, BUKA SESUAI PILIHAN)
     function normalizeDateInputValue(raw) {
         const s = String(raw || '').trim();
         if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
@@ -829,11 +829,11 @@
         `;
     }
 
-    async function openPengumumanModal(initialMenu = 'tambah_pengumuman') {
+    async function openPengumumanModal(initialMenu = null) {
         if (!isAdmin()) return notify('Khusus Admin.', true);
 
-        let activeMenu = initialMenu;
-        let activeActionMode = 'edit';
+        let activeMenu = initialMenu || null;
+        let activeActionMode = '';
         let selectedEditProkerId = '';
 
         const bidangNames = await getBidangOptionsList();
@@ -853,13 +853,16 @@
 
             const menuCardBtn = (key, title, desc) => `
                 <button type="button" data-proker-menu="${key}"
-                    class="p-2.5 rounded-xl border-2 text-left transition ${
+                    class="w-full p-3 rounded-xl border-2 text-left transition flex items-center justify-between gap-2 ${
                         activeMenu === key
                             ? 'bg-stabilo text-blue-950 border-stabiloBorder shadow-sm'
-                            : 'bg-white text-slate-700 border-blue-200 hover:border-stabiloBorder'
+                            : 'bg-white text-slate-800 border-blue-200 hover:border-stabiloBorder'
                     }">
-                    <p class="text-[11px] font-black leading-tight">${escapeHtml(title)}</p>
-                    <p class="text-[9.5px] opacity-80 mt-0.5 leading-snug">${escapeHtml(desc)}</p>
+                    <div class="min-w-0">
+                        <p class="text-xs font-black leading-tight">${escapeHtml(title)}</p>
+                        <p class="text-[10px] opacity-80 mt-0.5 leading-snug">${escapeHtml(desc)}</p>
+                    </div>
+                    <i class="fa-solid ${activeMenu === key ? 'fa-chevron-down' : 'fa-chevron-right'} text-xs shrink-0"></i>
                 </button>
             `;
 
@@ -886,7 +889,7 @@
                 const defaultBidang = bidangNames[0] || 'Umum';
                 sectionHtml = `
                     <form id="formProker" class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-2.5">
-                        <p class="font-black text-blue-950">2. Tambah Program Kerja</p>
+                        <p class="font-black text-blue-950">2. Tambah Proker</p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
                                 <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Bidang OSIS</label>
@@ -912,91 +915,99 @@
                         <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold">Simpan Proker</button>
                     </form>
                 `;
-            } else {
+            } else if (activeMenu === 'kelola_proker') {
                 const selectedProker = prokerList.find(p => String(p.id) === String(selectedEditProkerId)) || prokerList[0] || null;
                 if (selectedProker) selectedEditProkerId = String(selectedProker.id);
 
                 let actionBodyHtml = '';
-                if (!prokerList.length) {
-                    actionBodyHtml = `
-                        <div class="p-4 rounded-xl bg-white border text-center text-slate-500 italic">
-                            Belum ada program kerja tersimpan.
-                        </div>
-                    `;
-                } else if (activeActionMode === 'edit') {
-                    const jadwalVal = normalizeDateInputValue(selectedProker?.jadwal);
-                    actionBodyHtml = `
-                        <div class="space-y-2.5">
-                            <div>
-                                <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Pilih Program Kerja</label>
-                                <select id="selectProkerEdit" class="w-full p-2 border rounded-lg bg-white font-bold">
-                                    ${prokerList.map(p => `
-                                        <option value="${escapeHtml(p.id ?? '')}" ${String(p.id) === String(selectedProker?.id) ? 'selected' : ''}>
-                                            ${escapeHtml(p.judul || 'Tanpa Judul')} (${escapeHtml(p.bidang || 'Umum')} • ${escapeHtml(p.status || 'Direncanakan')})
-                                        </option>
-                                    `).join('')}
-                                </select>
+                if (activeActionMode === 'edit') {
+                    if (!prokerList.length) {
+                        actionBodyHtml = `
+                            <div class="p-4 rounded-xl bg-white border text-center text-slate-500 italic">
+                                Belum ada program kerja tersimpan.
                             </div>
-                            <form id="formEditProker" class="p-3 rounded-xl bg-white border border-blue-200 space-y-2.5">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <div>
-                                        <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Bidang OSIS</label>
-                                        ${renderBidangSelectHtml('bidang', bidangNames, selectedProker?.bidang || '')}
+                        `;
+                    } else {
+                        const jadwalVal = normalizeDateInputValue(selectedProker?.jadwal);
+                        actionBodyHtml = `
+                            <div class="space-y-2.5">
+                                <div>
+                                    <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Pilih Program Kerja</label>
+                                    <select id="selectProkerEdit" class="w-full p-2 border rounded-lg bg-white font-bold">
+                                        ${prokerList.map(p => `
+                                            <option value="${escapeHtml(p.id ?? '')}" ${String(p.id) === String(selectedProker?.id) ? 'selected' : ''}>
+                                                ${escapeHtml(p.judul || 'Tanpa Judul')} (${escapeHtml(p.bidang || 'Umum')} • ${escapeHtml(p.status || 'Direncanakan')})
+                                            </option>
+                                        `).join('')}
+                                    </select>
+                                </div>
+                                <form id="formEditProker" class="p-3 rounded-xl bg-white border border-blue-200 space-y-2.5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Bidang OSIS</label>
+                                            ${renderBidangSelectHtml('bidang', bidangNames, selectedProker?.bidang || '')}
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Status</label>
+                                            ${renderStatusEditSelectHtml(selectedProker?.status || 'Sedang Berjalan')}
+                                        </div>
                                     </div>
                                     <div>
-                                        <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Status</label>
-                                        ${renderStatusEditSelectHtml(selectedProker?.status || 'Sedang Berjalan')}
+                                        <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Judul Proker</label>
+                                        <input name="judul" required value="${escapeHtml(selectedProker?.judul || '')}" class="w-full p-2 border rounded-lg bg-white font-bold">
                                     </div>
-                                </div>
-                                <div>
-                                    <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Judul Proker</label>
-                                    <input name="judul" required value="${escapeHtml(selectedProker?.judul || '')}" class="w-full p-2 border rounded-lg bg-white font-bold">
-                                </div>
-                                <div>
-                                    <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Jadwal Pelaksanaan</label>
-                                    <input name="jadwal" type="date" value="${escapeHtml(jadwalVal)}" class="w-full p-2 border rounded-lg bg-white">
-                                </div>
-                                <div>
-                                    <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Deskripsi</label>
-                                    <textarea name="deskripsi" rows="3" class="w-full p-2 border rounded-lg bg-white">${escapeHtml(selectedProker?.deskripsi || '')}</textarea>
-                                </div>
-                                <div class="flex gap-2 pt-1">
-                                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Perubahan</button>
-                                    <button type="button" id="btnHapusProkerAktif" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 font-bold">Hapus</button>
-                                </div>
-                            </form>
-                        </div>
-                    `;
-                } else {
-                    actionBodyHtml = `
-                        <div class="space-y-2">
-                            ${prokerList.map(p => `
-                                <div class="p-3 rounded-xl bg-white border border-blue-200 flex items-center justify-between gap-2">
-                                    <div class="min-w-0 flex-1">
-                                        <p class="font-black text-blue-950 truncate">${escapeHtml(p.judul || 'Tanpa Judul')}</p>
-                                        <p class="text-[10px] text-slate-500 truncate">
-                                            ${escapeHtml(p.bidang || 'Umum')} • ${escapeHtml(p.status || 'Direncanakan')}${p.jadwal ? ` • ${escapeHtml(p.jadwal)}` : ''}
-                                        </p>
+                                    <div>
+                                        <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Jadwal Pelaksanaan</label>
+                                        <input name="jadwal" type="date" value="${escapeHtml(jadwalVal)}" class="w-full p-2 border rounded-lg bg-white">
                                     </div>
-                                    <button type="button" data-hapus-proker-id="${escapeHtml(p.id ?? '')}"
-                                        class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold shrink-0">
-                                        Hapus
-                                    </button>
-                                </div>
-                            `).join('')}
-                        </div>
-                    `;
+                                    <div>
+                                        <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Deskripsi</label>
+                                        <textarea name="deskripsi" rows="3" class="w-full p-2 border rounded-lg bg-white">${escapeHtml(selectedProker?.deskripsi || '')}</textarea>
+                                    </div>
+                                    <button type="submit" class="w-full py-2.5 rounded-xl bg-stabilo text-blue-950 font-black">Simpan Perubahan</button>
+                                </form>
+                            </div>
+                        `;
+                    }
+                } else if (activeActionMode === 'hapus') {
+                    if (!prokerList.length) {
+                        actionBodyHtml = `
+                            <div class="p-4 rounded-xl bg-white border text-center text-slate-500 italic">
+                                Belum ada program kerja tersimpan.
+                            </div>
+                        `;
+                    } else {
+                        actionBodyHtml = `
+                            <div class="space-y-2">
+                                ${prokerList.map(p => `
+                                    <div class="p-3 rounded-xl bg-white border border-blue-200 flex items-center justify-between gap-2">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="font-black text-blue-950 truncate">${escapeHtml(p.judul || 'Tanpa Judul')}</p>
+                                            <p class="text-[10px] text-slate-500 truncate">
+                                                ${escapeHtml(p.bidang || 'Umum')} • ${escapeHtml(p.status || 'Direncanakan')}${p.jadwal ? ` • ${escapeHtml(p.jadwal)}` : ''}
+                                            </p>
+                                        </div>
+                                        <button type="button" data-hapus-proker-id="${escapeHtml(p.id ?? '')}"
+                                            class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold shrink-0">
+                                            Hapus
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    }
                 }
 
                 sectionHtml = `
                     <div class="p-3 rounded-xl bg-stabiloBg border border-stabiloBorder space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="font-black text-blue-950">3. Edit atau Hapus Proker</p>
+                            <p class="font-black text-blue-950">3. Edit dan Hapus Proker</p>
                             <span class="text-[10px] font-bold text-slate-600">${prokerList.length} proker</span>
                         </div>
                         <div>
                             <label class="text-[10px] font-extrabold text-slate-700 block mb-1">Pilih Aksi</label>
                             <select id="selectAksiProker" class="w-full p-2 border rounded-lg bg-white font-bold">
+                                <option value="" ${activeActionMode === '' ? 'selected' : ''}>-- Pilih Aksi --</option>
                                 <option value="edit" ${activeActionMode === 'edit' ? 'selected' : ''}>Edit</option>
                                 <option value="hapus" ${activeActionMode === 'hapus' ? 'selected' : ''}>Hapus</option>
                             </select>
@@ -1008,10 +1019,10 @@
 
             openAdminModal('Pengumuman & Program Kerja', `
                 <div class="max-w-3xl mx-auto space-y-3">
-                    <div class="grid grid-cols-3 gap-1.5">
-                        ${menuCardBtn('tambah_pengumuman', '1. Tambah Pengumuman', 'Publikasi info baru')}
-                        ${menuCardBtn('tambah_proker', '2. Tambah Proker', 'Bidang dropdown & kalender')}
-                        ${menuCardBtn('kelola_proker', '3. Edit atau Hapus Proker', 'Ubah status atau hapus')}
+                    <div class="space-y-2">
+                        ${menuCardBtn('tambah_pengumuman', '1. Tambah Pengumuman', 'Publikasi pengumuman baru')}
+                        ${menuCardBtn('tambah_proker', '2. Tambah Proker', 'Tambah program kerja dengan dropdown bidang')}
+                        ${menuCardBtn('kelola_proker', '3. Edit dan Hapus Proker', 'Pilih edit atau hapus melalui dropdown')}
                     </div>
                     ${sectionHtml}
                 </div>
@@ -1022,7 +1033,11 @@
 
             bodyEl.querySelectorAll('[data-proker-menu]').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    activeMenu = btn.dataset.prokerMenu;
+                    const next = btn.dataset.prokerMenu;
+                    activeMenu = activeMenu === next ? null : next;
+                    if (activeMenu !== 'kelola_proker') {
+                        activeActionMode = '';
+                    }
                     renderMenuContent();
                 });
             });
@@ -1139,11 +1154,6 @@
                 } catch (err) {
                     notify(err.message, true);
                 }
-            }
-
-            const btnHapusAktif = document.getElementById('btnHapusProkerAktif');
-            if (btnHapusAktif && selectedEditProkerId) {
-                btnHapusAktif.addEventListener('click', () => hapusProkerDenganKonfirmasi(selectedEditProkerId));
             }
 
             bodyEl.querySelectorAll('[data-hapus-proker-id]').forEach(btn => {
