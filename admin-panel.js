@@ -204,6 +204,19 @@
         alert((isErr ? 'Gagal: ' : '') + msg);
     }
 
+    async function confirmHapusCantik(judul, pesan) {
+        if (typeof window.konfirmasiCantik === 'function') {
+            return window.konfirmasiCantik({
+                judul,
+                pesan,
+                teksYa: 'Hapus',
+                teksBatal: 'Batal',
+                bahaya: true
+            });
+        }
+        return confirm(pesan);
+    }
+
     function parseCellList(raw) {
         return String(raw || '')
             .split(/\r?\n/)
@@ -393,7 +406,9 @@
         bodyEl.querySelectorAll('[data-modal-del-komen]').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const komenId = btn.dataset.modalDelKomen;
-                if (!komenId || !confirm('Hapus komentar ini?')) return;
+                if (!komenId) return;
+                const ok = await confirmHapusCantik('Hapus Komentar', 'Komentar ini akan dihapus permanen. Lanjutkan?');
+                if (!ok) return;
                 try {
                     await sbRequest(table, `?id=eq.${encodeURIComponent(komenId)}`, { method: 'DELETE' });
                     notify('Komentar dihapus.');
@@ -685,7 +700,8 @@
 
         document.querySelectorAll('[data-del-bidang]').forEach(btn => {
             btn.addEventListener('click', async () => {
-                if (!confirm('Hapus bidang ini?')) return;
+                const ok = await confirmHapusCantik('Hapus Bidang', 'Bidang OSIS ini akan dihapus permanen. Lanjutkan?');
+                if (!ok) return;
                 try {
                     await sbRequest('bidang_osis', `?id=eq.${encodeURIComponent(btn.dataset.delBidang)}`, { method: 'DELETE' });
                     await syncAllFromSupabase();
@@ -1198,7 +1214,11 @@
                     btn.addEventListener('click', async () => {
                         const target = allRows.find(x => String(x.id) === String(btn.dataset.delAnggota));
                         if (!target) return;
-                        if (!confirm(`Hapus akun "${target.nama || target.nisn}" (${target.kelas || '-'})?`)) return;
+                        const ok = await confirmHapusCantik(
+                            'Hapus Akun Anggota',
+                            `Hapus akun "${target.nama || target.nisn}" (${target.kelas || '-'})?`
+                        );
+                        if (!ok) return;
                         try {
                             await sbRequest('akun_osis', `?id=eq.${encodeURIComponent(target.id)}`, { method: 'DELETE' });
                             const idx = allRows.findIndex(x => String(x.id) === String(target.id));
@@ -1668,7 +1688,8 @@
             }));
 
             document.querySelectorAll('[data-mod-del-peng]').forEach(b => b.addEventListener('click', async () => {
-                if (!confirm('Hapus pengumuman ini?')) return;
+                const ok = await confirmHapusCantik('Hapus Pengumuman', 'Pengumuman ini akan dihapus permanen. Lanjutkan?');
+                if (!ok) return;
                 try {
                     await sbRequest('pengumuman_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelPeng)}`, { method: 'DELETE' });
                     await syncAllFromSupabase();
@@ -1711,7 +1732,8 @@
             }));
 
             document.querySelectorAll('[data-mod-del-gal]').forEach(b => b.addEventListener('click', async () => {
-                if (!confirm('Hapus foto galeri ini?')) return;
+                const ok = await confirmHapusCantik('Hapus Foto Galeri', 'Foto galeri ini akan dihapus permanen. Lanjutkan?');
+                if (!ok) return;
                 try {
                     await sbRequest('galeri_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelGal)}`, { method: 'DELETE' });
                     await syncAllFromSupabase();
@@ -1739,7 +1761,8 @@
             }));
 
             document.querySelectorAll('[data-mod-del-asp]').forEach(b => b.addEventListener('click', async () => {
-                if (!confirm('Hapus aspirasi ini?')) return;
+                const ok = await confirmHapusCantik('Hapus Aspirasi', 'Aspirasi ini akan dihapus permanen. Lanjutkan?');
+                if (!ok) return;
                 try {
                     await sbRequest('aspirasi_osis', `?id=eq.${encodeURIComponent(b.dataset.modDelAsp)}`, { method: 'DELETE' });
                     await syncAllFromSupabase();
