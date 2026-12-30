@@ -568,6 +568,7 @@ function konfirmasiCantik({
         document.body.appendChild(modal);
     });
 }
+window.konfirmasiCantik = konfirmasiCantik;
 
 function buildWhatsAppUrl(rawWa) {
     const clean = String(rawWa || '').trim();
